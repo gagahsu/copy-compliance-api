@@ -19,3 +19,11 @@ app:
     # 測試專用金鑰，不是正式環境的金鑰
     secret: test-secret-for-unit-tests-only-0123456789
     expiration-minutes: 60
+  llm:
+    # 測試一律 mock LlmClient，這裡的設定不會真的被呼叫
+    base-url: http://localhost:9
+    api-key: test
+    model: test-model
+    timeout-seconds: 5
+  compliance:
+    semantic-check-enabled: true

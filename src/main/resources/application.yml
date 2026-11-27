@@ -24,3 +24,12 @@ app:
     secret: ${JWT_SECRET}
     # token 有效時間（分鐘），8 小時大約是一個工作天
     expiration-minutes: 480
+  llm:
+    # OpenAI 相容 API，例如 https://openrouter.ai/api/v1 或 https://api.groq.com/openai/v1
+    base-url: ${LLM_BASE_URL:}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:}
+    timeout-seconds: 30
+  compliance:
+    # 語意判斷層（LLM）。沒有 LLM 可用時可設為 false，只用規則比對層
+    semantic-check-enabled: ${SEMANTIC_CHECK_ENABLED:true}
