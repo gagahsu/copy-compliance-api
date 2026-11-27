@@ -50,6 +50,15 @@ public class Category extends BaseEntity {
         this.enabled = enabled;
     }
 
+    /** 後台修改品類 */
+    public void update(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+        this.code = code;
+        this.name = name;
+        this.legalSummary = legalSummary;
+        this.brandGuide = brandGuide;
+        this.enabled = enabled;
+    }
+
     public Long getId() {
         return id;
     }
