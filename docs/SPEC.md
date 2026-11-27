@@ -1,0 +1,386 @@
+# copy-compliance-api 後端規格書
+
+版本：v0.1（POC）
+前端規格：`copy-compliance-web/docs/SPEC.md`
+
+## 1. 目標與範圍
+
+驗證三件事：
+
+1. 不同使用者輸入同一份商品資料，產出的文案結構、語氣、長度一致。
+2. 系統能抓出文案中已知的違規詞句，並說明理由、給出改寫。
+3. 業主試用後認為可用於實際工作。
+
+| 項目 | POC 範圍 | 後續擴充 |
+| --- | --- | --- |
+| 品類 | 食品（系統架構為品類通用） | 化粧品、醫療器材等 |
+| 產出 | 文字文案（標題、三點賣點、描述） | 商品圖卡、短影音 |
+| 文案來源 | 系統生成、匯入廠商文案 | 圖片 OCR |
+| 法規 | 食安法第 28 條及其認定準則 | 公平交易法、消保法 |
+| 流程 | 生成、檢核、改寫、審核、匯出 | 直接上架電商平台 |
+
+## 2. 角色
+
+| 角色 | 代碼 | 權限 |
+| --- | --- | --- |
+| 採購人員 | `BUYER` | 建立商品、生成或匯入文案、檢核、改寫、送審、匯出 |
+| 審核主管 | `REVIEWER` | 檢視送審文案、核准或退回、匯出 |
+| 管理員 | `ADMIN` | 維護品類、規則庫、文案模板；可做所有操作 |
+
+## 3. 系統架構
+
+```
+Angular 19 前端
+   │ REST / JSON（JWT）
+   ▼
+Spring Boot 4.2 後端（Java 21）
+   ├── 文案服務（生成、匯入、版本）──┐
+   ├── 檢核服務（規則比對＋語意判斷）─┼──► LlmClient ──► 外部免費 LLM（OpenAI 相容 API）
+   ├── 審核流程（狀態機、權限、匯出）  │
+   └── 管理功能（品類、規則、模板）    │
+   │                                   
+   ▼ Spring Data JPA
+MySQL 8
+```
+
+前端不直接呼叫 LLM；所有模型呼叫都經過後端的 `LlmClient` 介面。
+
+## 4. 資料模型
+
+字元集一律 `utf8mb4`。所有表都有 `created_at`、`updated_at`（以下省略）。
+
+### categories 品類
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| code | VARCHAR(30) UNIQUE | `FOOD`、`COSMETIC`… |
+| name | VARCHAR(50) | 顯示名稱 |
+| legal_summary | TEXT | 給 LLM 語意判斷用的法規摘要 |
+| brand_guide | TEXT | 品牌語氣規範（語氣、字數、禁用詞） |
+| enabled | BOOLEAN | |
+
+### users 使用者
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| name | VARCHAR(50) | |
+| email | VARCHAR(100) UNIQUE | 登入帳號 |
+| password_hash | VARCHAR(100) | BCrypt |
+| role | VARCHAR(20) | `BUYER` / `REVIEWER` / `ADMIN` |
+
+### products 商品
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| category_id | BIGINT FK | |
+| name | VARCHAR(100) | 品名 |
+| spec | VARCHAR(200) | 規格（容量、重量） |
+| ingredients | TEXT | 成分 |
+| origin | VARCHAR(50) | 產地 |
+| selling_points | JSON | 賣點陣列，最多 5 點 |
+| channel | VARCHAR(30) | 目標通路 |
+| created_by | BIGINT FK users | |
+
+### copy_templates 文案模板
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| category_id | BIGINT FK | |
+| channel | VARCHAR(30) | 適用通路 |
+| template_body | TEXT | 提示詞模板（含 `{{name}}` 等佔位符） |
+| few_shot_examples | JSON | 2～3 篇範例文案 |
+| version | INT | |
+| enabled | BOOLEAN | |
+
+### copies 文案
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| product_id | BIGINT FK | |
+| source | VARCHAR(20) | `GENERATED` / `IMPORTED` |
+| status | VARCHAR(20) | 見第 6 節狀態機 |
+| current_version | INT | 目前版本號 |
+| created_by | BIGINT FK users | |
+
+### copy_versions 文案版本
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| copy_id | BIGINT FK | |
+| version_no | INT | 從 1 開始，(copy_id, version_no) UNIQUE |
+| title | VARCHAR(100) | |
+| bullets | JSON | 三點賣點 |
+| description | TEXT | 商品描述 |
+| template_id | BIGINT FK NULL | 匯入的文案為 NULL |
+| llm_model | VARCHAR(100) NULL | 生成時使用的模型 |
+
+> 檢核時，標題、賣點、描述會組成一份「檢核全文」，組合規則固定為：`title` + `\n` + 各 bullet 以 `\n` 串接 + `\n` + `description`。`start_pos` / `end_pos` 指向這份全文。前端必須用同樣規則組字串。
+
+### compliance_rules 法規規則
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| category_id | BIGINT FK | |
+| rule_code | VARCHAR(30) UNIQUE | 例：`FD-MED-001` |
+| match_type | VARCHAR(20) | `KEYWORD` / `REGEX` |
+| pattern | VARCHAR(200) | 比對內容 |
+| risk_level | VARCHAR(10) | `HIGH` / `MEDIUM` / `HINT` / `ALLOW` |
+| legal_basis | VARCHAR(100) | 例：準則第 5 條第 1 款 |
+| reason | VARCHAR(300) | 給使用者看的說明 |
+| suggestion | VARCHAR(300) | 改寫方向 |
+| enabled | BOOLEAN | |
+
+`ALLOW` 即白名單（認定準則附件一、二的可用詞句），命中時會抵銷其他規則在同一範圍的命中。
+
+### compliance_findings 檢核結果
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| copy_version_id | BIGINT FK | |
+| rule_id | BIGINT FK NULL | 語意判斷層產生的結果可為 NULL |
+| detector | VARCHAR(10) | `RULE` / `LLM` |
+| matched_text | VARCHAR(300) | |
+| start_pos / end_pos | INT | 檢核全文中的位置，`end_pos` 不含 |
+| risk_level | VARCHAR(10) | `HIGH` / `MEDIUM` / `HINT` |
+| legal_basis | VARCHAR(100) | |
+| reason | VARCHAR(300) | |
+| suggestion | VARCHAR(500) | 具體改寫文字 |
+
+### review_logs 審核紀錄
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| copy_id | BIGINT FK | |
+| reviewer_id | BIGINT FK users | |
+| action | VARCHAR(10) | `APPROVE` / `REJECT` |
+| comment | VARCHAR(500) | 退回時必填 |
+
+## 5. 檢核引擎
+
+### 5.1 流程
+
+1. **組全文**：依第 4 節規則組成檢核全文。
+2. **正規化**：全形英數轉半形、連續空白合併，並建立「正規化後位置 → 原文位置」對照表。
+3. **規則比對層**：載入該品類所有啟用中的規則，`KEYWORD` 做子字串比對、`REGEX` 用 `Pattern`，取得所有命中與位置。
+4. **語意判斷層**：呼叫 LLM，輸入品類的 `legal_summary`、已命中的規則清單、檢核全文，要求找出「沒寫明但暗示療效或誇大」的句子（見 5.3）。
+5. **合併**：同一範圍若規則層與 LLM 都命中，保留規則層結果；範圍重疊者保留風險較高的一筆。
+6. **白名單排除**：被 `ALLOW` 規則完整覆蓋的命中予以移除。
+7. **位置換算**：用對照表把位置換回原文，寫入 `compliance_findings`。
+
+### 5.2 風險等級與送審
+
+| 等級 | 對應 | 送審 |
+| --- | --- | --- |
+| `HIGH` | 準則第 5 條（醫療效能） | 存在任一筆即不可送審 |
+| `MEDIUM` | 準則第 4 條（不實、誇張、易生誤解） | 可送審，審核頁會顯示 |
+| `HINT` | 需佐證的用語（最、第一、100%） | 可送審 |
+
+### 5.3 LLM 呼叫約定
+
+`LlmClient` 介面：
+
+```java
+public interface LlmClient {
+    String chat(String systemPrompt, String userPrompt, LlmOptions options);
+}
+```
+
+- 實作以 OpenAI 相容的 `/chat/completions` 呼叫，`base-url`、`api-key`、`model` 從環境變數讀取。
+- 生成文案：`temperature` 0.2 以下；檢核：`temperature` 0。
+- 一律要求只輸出 JSON，後端以 DTO 解析並驗證；失敗重試 1 次，仍失敗回傳 `502 LLM_BAD_RESPONSE`。
+- 逾時 30 秒；免費方案若回 429，回傳 `503 LLM_RATE_LIMITED`，前端提示稍後再試。
+
+生成文案的輸出格式：
+
+```json
+{ "title": "string", "bullets": ["string", "string", "string"], "description": "string" }
+```
+
+語意判斷的輸出格式（`quote` 必須是全文中原封不動的片段，後端用它找位置；找不到就丟棄該筆）：
+
+```json
+{
+  "findings": [
+    { "quote": "string", "riskLevel": "HIGH|MEDIUM|HINT", "legalBasis": "string", "reason": "string", "suggestion": "string" }
+  ]
+}
+```
+
+## 6. 文案狀態機
+
+```
+DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准──► APPROVED
+  ▲               │                  │
+  └──新增版本─────┘                  └──退回──► REJECTED ──新增版本──► DRAFT
+```
+
+| 動作 | 允許的起始狀態 | 結果狀態 | 條件 |
+| --- | --- | --- | --- |
+| 檢核 | DRAFT | CHECKED | |
+| 新增版本 | DRAFT、CHECKED、REJECTED | DRAFT（並自動檢核 → CHECKED） | |
+| 送審 | CHECKED | SUBMITTED | 最新版本無 HIGH |
+| 核准 | SUBMITTED | APPROVED | 角色 REVIEWER / ADMIN |
+| 退回 | SUBMITTED | REJECTED | 必填 comment |
+
+不合法的轉換回傳 `409 INVALID_STATE`。
+
+## 7. API
+
+前綴 `/api/v1`。除登入外都需 `Authorization: Bearer <token>`。
+
+### 7.1 錯誤格式
+
+```json
+{ "code": "INVALID_STATE", "message": "文案狀態為 SUBMITTED，無法新增版本", "details": {} }
+```
+
+| HTTP | code | 情境 |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | 欄位驗證失敗，`details` 列出各欄位錯誤 |
+| 401 | `UNAUTHORIZED` | 未登入或 token 過期 |
+| 403 | `FORBIDDEN` | 角色無權限 |
+| 404 | `NOT_FOUND` | |
+| 409 | `INVALID_STATE` | 狀態轉換不合法 |
+| 422 | `HIGH_RISK_EXISTS` | 送審時仍有高風險 |
+| 502 | `LLM_BAD_RESPONSE` | LLM 回傳格式錯誤 |
+| 503 | `LLM_RATE_LIMITED` | LLM 額度或速率限制 |
+
+### 7.2 端點
+
+| Method | 路徑 | 用途 | 角色 |
+| --- | --- | --- | --- |
+| POST | /auth/login | 登入，回傳 token 與使用者資訊 | 公開 |
+| GET | /auth/me | 目前使用者 | 全部 |
+| GET | /categories | 啟用中的品類 | 全部 |
+| POST / PUT | /categories, /categories/{id} | 品類維護 | ADMIN |
+| GET | /products | 商品列表（分頁） | 全部 |
+| POST | /products | 建立商品 | BUYER |
+| GET / PUT | /products/{id} | 商品詳情、修改 | BUYER |
+| GET | /copies?status=&page= | 文案列表（分頁、依狀態篩選） | 全部 |
+| GET | /copies/{id} | 文案詳情（含最新版本、檢核結果） | 全部 |
+| GET | /copies/{id}/versions | 所有版本 | 全部 |
+| POST | /copies/generate | 依商品與模板生成文案 | BUYER |
+| POST | /copies/import | 匯入現成文案 | BUYER |
+| POST | /copies/{id}/check | 檢核最新版本 | BUYER |
+| POST | /copies/{id}/versions | 新增版本並自動檢核 | BUYER |
+| POST | /copies/{id}/submit | 送審 | BUYER |
+| POST | /copies/{id}/review | 核准或退回 | REVIEWER |
+| GET | /copies/{id}/export?format=txt\|csv | 匯出定稿（僅 APPROVED） | BUYER / REVIEWER |
+| GET | /rules?categoryId= | 規則列表 | ADMIN |
+| POST / PUT | /rules, /rules/{id} | 規則維護 | ADMIN |
+| POST | /rules/import | CSV 批次匯入規則 | ADMIN |
+| GET | /templates?categoryId= | 模板列表 | ADMIN |
+| POST / PUT | /templates, /templates/{id} | 模板維護 | ADMIN |
+
+### 7.3 主要請求與回應
+
+`POST /copies/generate`
+
+```json
+{ "productId": 1, "templateId": 3 }
+```
+
+`POST /copies/import`
+
+```json
+{ "productId": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…" }
+```
+
+`POST /copies/{id}/versions`
+
+```json
+{ "title": "…", "bullets": ["…", "…", "…"], "description": "…" }
+```
+
+`POST /copies/{id}/review`
+
+```json
+{ "action": "REJECT", "comment": "第二點賣點語氣太誇張" }
+```
+
+`GET /copies/{id}` 回應：
+
+```json
+{
+  "id": 7,
+  "productId": 1,
+  "productName": "冷泡烏龍茶包",
+  "source": "IMPORTED",
+  "status": "CHECKED",
+  "currentVersion": {
+    "versionNo": 2,
+    "title": "…",
+    "bullets": ["…", "…", "…"],
+    "description": "…",
+    "fullText": "…"
+  },
+  "check": {
+    "summary": { "high": 1, "medium": 1, "hint": 0 },
+    "submittable": false,
+    "findings": [
+      {
+        "id": 31,
+        "matchedText": "改善便秘",
+        "start": 18,
+        "end": 22,
+        "riskLevel": "HIGH",
+        "detector": "RULE",
+        "legalBasis": "準則第 5 條第 1 款",
+        "reason": "涉及改善疾病症狀，屬醫療效能",
+        "suggestion": "改為描述口感或飲用情境，例如「清爽順口，適合飯後來一杯」"
+      }
+    ]
+  },
+  "reviewLogs": []
+}
+```
+
+`fullText` 由後端提供，前端標色直接使用，避免兩邊組字串不一致。
+
+## 8. 種子資料
+
+首次啟動（`spring.sql.init` 或 `CommandLineRunner`）載入：
+
+- 使用者：buyer、reviewer、admin 各一（密碼寫在 `.env.example` 註解）
+- 品類：`FOOD`，含法規摘要與品牌規範
+- 規則：依認定準則第 4、5 條與衛福部 Q&A 例句整理的第一批規則，另含附件一、二的 `ALLOW` 白名單
+- 模板：一份通用電商通路模板
+
+規則 CSV 欄位：`rule_code,category_code,match_type,pattern,risk_level,legal_basis,reason,suggestion`
+
+## 9. 非功能需求
+
+- 單篇生成＋檢核 15 秒內完成；規則比對層 1 秒內。
+- 每筆 finding 都要有 `legal_basis` 與 `reason`。
+- 祕密資訊只從環境變數讀取。
+- 免費 LLM 可能以輸入資料訓練，業主提供的範例須先去識別化。
+
+## 10. 驗收
+
+測試集 30 篇（15 篇含已知違規詞句、15 篇合規），放在 `src/test/resources/acceptance/`。
+
+| 項目 | 標準 |
+| --- | --- |
+| 高風險抓取率 | 100% |
+| 誤報 | 合規文案被標為 HIGH 不超過 2 篇 |
+| 可追溯 | 每筆 finding 都有條文與理由 |
+| 一致性 | 3 位使用者輸入同一商品，結構、字數區間、語氣一致 |
+| 流程 | HIGH 無法送審；退回後可修改重送 |
+| 品類通用 | 不改程式即可新增品類並完成一次檢核 |
+
+## 11. 法規來源
+
+- 《食品安全衛生管理法》第 28 條
+- 衛福部〈食品及相關產品標示宣傳廣告涉及不實誇張易生誤解或醫療效能認定準則〉（含附件一、二）
+- 衛福部該準則 Q&A 例句
+
+檢核結果僅供風險提示，不構成法律意見。
