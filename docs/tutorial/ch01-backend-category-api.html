@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 1 章 專案建立與品類 API</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page back" data-progress-key="cc-tut-ch01"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 1 章</div><div class="chapter">專案建立與品類 API</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#database"><span class="n"><span>1</span></span><span>建立資料庫</span></a></li><li><a href="#initializr"><span class="n"><span>2</span></span><span>用 Spring Initializr 產生專案</span></a></li><li><a href="#config"><span class="n"><span>3</span></span><span>設定 .env 與 application.yml</span></a></li><li><a href="#migration"><span class="n"><span>4</span></span><span>用 Flyway 建立資料表</span></a></li><li><a href="#layers"><span class="n"><span>5</span></span><span>建立分層的套件結構</span></a></li><li><a href="#entity"><span class="n"><span>6</span></span><span>Entity</span></a></li><li><a href="#repository"><span class="n"><span>7</span></span><span>Repository</span></a></li><li><a href="#dto"><span class="n"><span>8</span></span><span>DTO</span></a></li><li><a href="#service"><span class="n"><span>9</span></span><span>Service</span></a></li><li><a href="#controller"><span class="n"><span>10</span></span><span>Controller</span></a></li><li><a href="#run"><span class="n"><span>11</span></span><span>啟動並呼叫 API</span></a></li><li><a href="#test"><span class="n"><span>12</span></span><span>撰寫測試</span></a></li><li><a href="#commit"><span class="n"><span>13</span></span><span>提交到 Git</span></a></li><li><a href="#practice"><span class="n"><span>14</span></span><span>練習題</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side back">後端</span>　第 1 章</div><h1>專案建立與品類 API</h1><p class="lead">建立 Spring Boot 4.2 專案、連上 MySQL，做出第一支 API <code>GET /api/v1/categories</code>。完成後瀏覽器會看到：</p>
+<figure class="code"><figcaption><span><span class="tag">完成後的 API 回應</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-json">[
+  { "id": 1, "code": "FOOD", "name": "食品",
+    "legalSummary": "依《食品安全衛生管理法》第 28 條……",
+    "brandGuide": "語氣親切、具體……", "enabled": true }
+]</code></pre></figure>
+<div class="flow">
+  <div class="node"><b>Controller</b><span>接收請求</span></div><div class="arrow">→</div>
+  <div class="node"><b>Service</b><span>商業邏輯</span></div><div class="arrow">→</div>
+  <div class="node"><b>Repository</b><span>產生 SQL</span></div><div class="arrow">→</div>
+  <div class="node"><b>MySQL</b><span>categories 表</span></div>
+</div>
+<div class="meta"><span><b>預計時間</b> 2 小時</span><span><b>先完成</b> 第 0 章</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#database">建立資料庫</a></li><li><a href="#initializr">用 Spring Initializr 產生專案</a></li><li><a href="#config">設定 .env 與 application.yml</a></li><li><a href="#migration">用 Flyway 建立資料表</a></li><li><a href="#layers">建立分層的套件結構</a></li><li><a href="#entity">Entity</a></li><li><a href="#repository">Repository</a></li><li><a href="#dto">DTO</a></li><li><a href="#service">Service</a></li><li><a href="#controller">Controller</a></li><li><a href="#run">啟動並呼叫 API</a></li><li><a href="#test">撰寫測試</a></li><li><a href="#commit">提交到 Git</a></li><li><a href="#practice">練習題</a></li></ol></div></header><section class="step" id="database"><div class="step-head"><span class="step-no">步驟 1</span><h2>建立資料庫</h2></div><figure class="code"><figcaption><span><span class="tag">SQL</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">CREATE DATABASE copy_compliance CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>一定要用 <code>utf8mb4</code>，文案裡的 emoji 才存得進去。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="database"> 我完成這個步驟了</label></section><section class="step" id="initializr"><div class="step-head"><span class="step-no">步驟 2</span><h2>用 Spring Initializr 產生專案</h2></div>
+<p>到 <a href="https://start.spring.io" target="_blank" rel="noopener">start.spring.io</a> 填寫下表，下載後解壓縮到 <code>copy-compliance-api</code>（和 <code>docs/</code> 放一起）：</p>
+<div class="table-wrap"><table>
+<tr><th>欄位</th><th>填入</th></tr>
+<tr><td>Project / Language</td><td>Gradle - Groovy / Java</td></tr>
+<tr><td>Spring Boot</td><td>4.2.0</td></tr>
+<tr><td>Group / Artifact / Package</td><td><code>com.example</code> / <code>copy-compliance-api</code> / <code>com.example.copycompliance</code></td></tr>
+<tr><td>Java</td><td>21</td></tr>
+<tr><td>Dependencies</td><td>Spring Web、Spring Data JPA、Validation、MySQL Driver、Flyway Migration、H2 Database</td></tr>
+</table></div>
+<p>把 <code>build.gradle</code> 的 H2 改成只在測試使用，並拿掉 <code>h2console</code>：</p>
+<figure class="code"><figcaption><span><span class="path">build.gradle</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-groovy">plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Web API（Spring MVC）
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	// 資料庫存取（JPA / Hibernate）
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// 輸入驗證（@Valid、@NotBlank…）
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	// 資料表版本管理（db/migration 底下的 SQL）
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.flywaydb:flyway-mysql'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	// 測試：用記憶體資料庫 H2，不需要安裝 MySQL 也能跑測試
+	testRuntimeOnly 'com.h2database:h2'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>H2 是記憶體資料庫，測試時用它，跑測試就不需要 MySQL。</li><li>Spring Boot 4 改了套件名稱：Web 是 <code>starter-webmvc</code>，Flyway 要用 <code>starter-flyway</code>，JSON 改用 Jackson 3（<code>tools.jackson</code>）。網路上 3.x 的範例不能直接照抄。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew compileJava</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>出現 <code>BUILD SUCCESSFUL</code>（第一次要下載套件，會比較久）。</p></div><label class="done-toggle"><input type="checkbox" data-step="initializr"> 我完成這個步驟了</label></section><section class="step" id="config"><div class="step-head"><span class="step-no">步驟 3</span><h2>設定 .env 與 application.yml</h2></div>
+<p>密碼不能寫進程式，也不能 commit。範例檔 <code>.env.example</code> 要 commit，真正的 <code>.env</code> 不 commit：</p>
+<figure class="code"><figcaption><span><span class="path">.env.example</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-ini"># 複製這個檔案為 .env，再填入自己的設定。.env 已被 .gitignore 排除，不會被 commit。
+# 注意：這是 properties 格式，等號兩邊不要加空白，值也不要加引號。
+
+# 資料庫
+DB_URL=jdbc:mysql://localhost:3306/copy_compliance?serverTimezone=Asia/Taipei
+DB_USERNAME=root
+DB_PASSWORD=root
+
+# 以下設定在後續章節才會用到，先留空即可
+JWT_SECRET=
+LLM_BASE_URL=
+LLM_API_KEY=
+LLM_MODEL=</code></pre></figure><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">cp .env.example .env    # 再把帳號密碼改成自己的</code></pre></figure>
+<p>在 <code>.gitignore</code> 最上面加入 <code>.env</code>，刪掉 <code>application.properties</code>，改用：</p>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/application.yml</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml">spring:
+  application:
+    name: copy-compliance-api
+  config:
+    # 讀取專案根目錄的 .env（properties 格式）。檔案不存在也不會報錯。
+    import: optional:file:.env[.properties]
+  datasource:
+    # 祕密資訊一律從環境變數（或 .env）讀取，不寫死在這裡
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
+      ddl-auto: validate
+    open-in-view: false</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>${DB_URL}</code> 會從環境變數或 <code>.env</code> 取值，同一份程式換台電腦只要換 <code>.env</code>。</li><li><code>ddl-auto: validate</code>：資料表由 Flyway 建，Hibernate 只檢查 Entity 和資料表有沒有對上。</li><li>YAML 用兩個空白縮排，不能用 Tab。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="migration"><div class="step-head"><span class="step-no">步驟 4</span><h2>用 Flyway 建立資料表</h2></div>
+<p>SQL 檔放在 <code>src/main/resources/db/migration/</code>，Flyway 啟動時會依版本號執行。欄位照 SPEC 第 4 節：</p>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V1__create_categories.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 品類資料表。欄位定義見 docs/SPEC.md 第 4 節。
+CREATE TABLE categories (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    code          VARCHAR(30)  NOT NULL,
+    name          VARCHAR(50)  NOT NULL,
+    legal_summary TEXT,
+    brand_guide   TEXT,
+    enabled       BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at    DATETIME(6)  NOT NULL,
+    updated_at    DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_categories_code UNIQUE (code)
+);</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V2__seed_food_category.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 種子資料：POC 階段的「食品」品類。
+-- 品類是資料，不是程式：之後要新增化粧品，只要再寫一支 migration 新增一筆資料即可。
+INSERT INTO categories (code, name, legal_summary, brand_guide, enabled, created_at, updated_at)
+VALUES (
+    'FOOD',
+    '食品',
+    '依《食品安全衛生管理法》第 28 條，食品的標示、宣傳或廣告不得有不實、誇張或易生誤解的情形，且不得宣稱醫療效能。依衛福部認定準則：第 4 條為不實、誇張或易生誤解（例如與事實不符、無具體科學依據、超過食品本質或營養價值）；第 5 條為涉及醫療效能（例如宣稱預防、改善、減輕、診斷或治療疾病，或宣稱減輕、降低疾病造成的症狀）。認定準則附件一、二所列的通常可使用詞句，不視為違規。',
+    '語氣親切、具體，著重口感、香氣、食用情境與產地特色。標題 30 字以內；三點賣點每點 30 字以內；描述 150 至 300 字。避免「最」「第一」「100%」等絕對用語，除非有佐證資料。',
+    TRUE,
+    CURRENT_TIMESTAMP(6),
+    CURRENT_TIMESTAMP(6)
+);</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>檔名是 <code>V版本號__說明.sql</code>，中間是<strong>兩個</strong>底線。</li><li>品類是資料不是程式，程式裡不能出現 <code>if (code.equals("FOOD"))</code>。</li></ul></div><div class="box warn"><span class="label">注意</span><p>執行過的 migration 不能再修改，否則啟動會出現 <code>Validate failed</code>。要調整就新增 V3。</p></div><label class="done-toggle"><input type="checkbox" data-step="migration"> 我完成這個步驟了</label></section><section class="step" id="layers"><div class="step-head"><span class="step-no">步驟 5</span><h2>建立分層的套件結構</h2></div>
+<div class="tree">com/example/copycompliance/
+├── common/entity/<span class="new">BaseEntity.java</span>
+└── category/
+    ├── entity/<span class="new">Category.java</span>                <span class="c">對應資料表</span>
+    ├── repository/<span class="new">CategoryRepository.java</span>  <span class="c">存取資料庫</span>
+    ├── dto/<span class="new">CategoryResponse.java</span>           <span class="c">回給前端的格式</span>
+    ├── service/<span class="new">CategoryService.java</span>        <span class="c">商業邏輯</span>
+    └── controller/<span class="new">CategoryController.java</span>  <span class="c">API 入口</span></div>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>套件先依功能分（<code>category/</code>），功能裡再依職責分層。</li><li>Controller 不放邏輯、Entity 不直接回給前端，這兩條規則後面每章都會遵守。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="layers"> 我完成這個步驟了</label></section><section class="step" id="entity"><div class="step-head"><span class="step-no">步驟 6</span><h2>Entity</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/common/entity/BaseEntity.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.common.entity;
+
+import java.time.LocalDateTime;
+
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+
+/**
+ * 所有資料表共用的欄位：created_at、updated_at。
+ * 其他 Entity 繼承這個類別，就不用每個都重寫一次。
+ */
+@MappedSuperclass
+public abstract class BaseEntity {
+
+    /** 新增時由 Hibernate 自動填入目前時間，之後不再改變 */
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    /** 每次更新時由 Hibernate 自動改成目前時間 */
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/entity/Category.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * 品類（對應資料表 categories）。
+ * 食品、化粧品…都是這張表裡的一筆資料，程式裡不寫死任何品類。
+ */
+@Entity
+@Table(name = "categories")
+public class Category extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 30)
+    private String code;
+
+    @Column(nullable = false, length = 50)
+    private String name;
+
+    /** 給 LLM 語意判斷用的法規摘要 */
+    @Column(name = "legal_summary", columnDefinition = "TEXT")
+    private String legalSummary;
+
+    /** 品牌語氣規範（語氣、字數、禁用詞） */
+    @Column(name = "brand_guide", columnDefinition = "TEXT")
+    private String brandGuide;
+
+    @Column(nullable = false)
+    private boolean enabled;
+
+    /** JPA 規定要有無參數建構子；設成 protected 避免其他程式誤用 */
+    protected Category() {
+    }
+
+    public Category(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+        this.code = code;
+        this.name = name;
+        this.legalSummary = legalSummary;
+        this.brandGuide = brandGuide;
+        this.enabled = enabled;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getLegalSummary() {
+        return legalSummary;
+    }
+
+    public String getBrandGuide() {
+        return brandGuide;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>每個欄位對應 V1 SQL 的一個欄位；Java 用 camelCase、資料表用 snake_case，名稱不同時用 <code>@Column(name = ...)</code>。</li><li><code>BaseEntity</code> 放所有表共用的 <code>created_at</code>、<code>updated_at</code>，由 Hibernate 自動填。</li><li>JPA 需要無參數建構子，設成 <code>protected</code> 避免被誤用。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="entity"> 我完成這個步驟了</label></section><section class="step" id="repository"><div class="step-head"><span class="step-no">步驟 7</span><h2>Repository</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/repository/CategoryRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.category.entity.Category;
+
+/**
+ * 品類的資料存取。
+ * 只要宣告介面，Spring Data JPA 會依「方法名稱」自動產生 SQL。
+ */
+public interface CategoryRepository extends JpaRepository&lt;Category, Long&gt; {
+
+    /** 查詢啟用中的品類，依 id 由小到大排序（SELECT ... WHERE enabled = true ORDER BY id） */
+    List&lt;Category&gt; findByEnabledTrueOrderByIdAsc();
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>不用寫 SQL，Spring Data JPA 依方法名稱產生：<code>findByEnabledTrueOrderByIdAsc</code> → <code>WHERE enabled = true ORDER BY id</code>。</li><li>繼承 <code>JpaRepository</code> 就有 <code>findAll</code>、<code>findById</code>、<code>save</code> 等方法。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="repository"> 我完成這個步驟了</label></section><section class="step" id="dto"><div class="step-head"><span class="step-no">步驟 8</span><h2>DTO</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/dto/CategoryResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.dto;
+
+import com.example.copycompliance.category.entity.Category;
+
+/**
+ * 回傳給前端的品類資料。
+ * Entity 不直接回傳給前端，一律轉成 DTO，才能控制哪些欄位要公開。
+ */
+public record CategoryResponse(
+        Long id,
+        String code,
+        String name,
+        String legalSummary,
+        String brandGuide,
+        boolean enabled) {
+
+    /** 把 Entity 轉成 DTO */
+    public static CategoryResponse from(Category category) {
+        return new CategoryResponse(
+                category.getId(),
+                category.getCode(),
+                category.getName(),
+                category.getLegalSummary(),
+                category.getBrandGuide(),
+                category.isEnabled());
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>record</code> 會自動產生建構子與讀取方法，適合只裝資料的類別。</li><li>JSON 欄位名稱就是 record 的參數名稱，必須和 SPEC 一致（<code>legalSummary</code>）。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="dto"> 我完成這個步驟了</label></section><section class="step" id="service"><div class="step-head"><span class="step-no">步驟 9</span><h2>Service</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/service/CategoryService.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+
+/**
+ * 品類的商業邏輯。Controller 只負責接收請求，邏輯都放在這裡。
+ */
+@Service
+public class CategoryService {
+
+    private final CategoryRepository categoryRepository;
+
+    /** 建構子注入：Spring 會自動把 CategoryRepository 傳進來 */
+    public CategoryService(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
+
+    /** 取得所有啟用中的品類 */
+    @Transactional(readOnly = true)
+    public List&lt;CategoryResponse&gt; findEnabledCategories() {
+        List&lt;Category&gt; categories = categoryRepository.findByEnabledTrueOrderByIdAsc();
+        return categories.stream()
+                .map(CategoryResponse::from)
+                .toList();
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>依賴從建構子傳入（依賴注入），不自己 <code>new</code>。</li><li>Entity 轉 DTO 在 Service 做完，Controller 拿到的就是可以直接回傳的資料。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="controller"><div class="step-head"><span class="step-no">步驟 10</span><h2>Controller</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/controller/CategoryController.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.controller;
+
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.service.CategoryService;
+
+/**
+ * 品類 API。路徑與回傳格式以 docs/SPEC.md 第 7 節為準。
+ */
+@RestController
+@RequestMapping("/api/v1/categories")
+public class CategoryController {
+
+    private final CategoryService categoryService;
+
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
+    }
+
+    /** GET /api/v1/categories：啟用中的品類 */
+    @GetMapping
+    public List&lt;CategoryResponse&gt; list() {
+        return categoryService.findEnabledCategories();
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>路徑 <code>/api/v1/categories</code> 照 SPEC 第 7 節，前端會照這個網址呼叫。</li><li>還沒有登入功能，第 4 章加入 Spring Security 後這支 API 會自動受保護。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="controller"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 11</span><h2>啟動並呼叫 API</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew bootRun</code></pre></figure>
+<p>看到 <code>Started CopyComplianceApiApplication</code> 後，打開 <a href="http://localhost:8080/api/v1/categories" target="_blank" rel="noopener">http://localhost:8080/api/v1/categories</a>。</p>
+<div class="box check"><span class="label">檢查點</span><p>看到本章開頭的 JSON。log 裡有 <code>Successfully applied 2 migrations</code>。按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 停止。</p></div><details class="trouble"><summary>Access denied for user</summary><div><p><code>.env</code> 帳密錯誤，或 <code>.env</code> 不在專案根目錄。等號兩邊不要有空白。</p></div></details><details class="trouble"><summary>Could not resolve placeholder 'DB_URL'</summary><div><p>找不到 <code>.env</code>。Windows 注意檔名不能是 <code>.env.txt</code>。</p></div></details><details class="trouble"><summary>Schema-validation: missing table [categories]</summary><div><p>Flyway 沒執行：檢查 SQL 檔的位置、檔名的兩個底線，以及 build.gradle 有沒有 <code>starter-flyway</code> 與 <code>flyway-mysql</code>。</p></div></details><details class="trouble"><summary>Port 8080 was already in use</summary><div><p>上一次的 bootRun 沒關掉，關掉後再執行。</p></div></details><label class="done-toggle"><input type="checkbox" data-step="run"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 12</span><h2>撰寫測試</h2></div>
+<p>測試用設定放在 <code>src/test/resources/application.yml</code>，它會取代 main 的同名檔，改用 H2：</p>
+<figure class="code"><figcaption><span><span class="path">src/test/resources/application.yml</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml"># 測試專用設定：會蓋掉 src/main/resources/application.yml。
+# 使用記憶體資料庫 H2（MySQL 相容模式），所以跑測試不需要安裝 MySQL。
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  test:
+    database:
+      # @DataJpaTest 預設會換成另一個 H2（沒有 MySQL 相容模式），這裡要它沿用上面的設定
+      replace: none</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/category/CategoryRepositoryTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+
+/**
+ * Repository 測試：只啟動 JPA 相關元件，連到記憶體資料庫 H2。
+ * Flyway 會先執行 db/migration 的 SQL，所以種子資料「食品」已經在資料庫裡。
+ */
+@DataJpaTest
+class CategoryRepositoryTest {
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Test
+    @DisplayName("種子資料包含食品品類")
+    void seedDataContainsFood() {
+        List&lt;Category&gt; categories = categoryRepository.findByEnabledTrueOrderByIdAsc();
+
+        assertThat(categories)
+                .extracting(Category::getCode)
+                .contains("FOOD");
+    }
+
+    @Test
+    @DisplayName("停用的品類不會被查出來")
+    void disabledCategoryIsNotReturned() {
+        categoryRepository.save(new Category("TEST_OFF", "停用品類", null, null, false));
+
+        List&lt;Category&gt; categories = categoryRepository.findByEnabledTrueOrderByIdAsc();
+
+        assertThat(categories)
+                .extracting(Category::getCode)
+                .doesNotContain("TEST_OFF");
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/category/CategoryServiceTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.category.service.CategoryService;
+
+/**
+ * Service 單元測試：不啟動 Spring，也不連資料庫。
+ * 用 Mockito 做一個「假的」Repository，只測 Service 自己的邏輯。
+ */
+@ExtendWith(MockitoExtension.class)
+class CategoryServiceTest {
+
+    @Mock
+    private CategoryRepository categoryRepository;
+
+    @InjectMocks
+    private CategoryService categoryService;
+
+    @Test
+    @DisplayName("把 Entity 轉成 DTO")
+    void convertsEntityToDto() {
+        Category food = new Category("FOOD", "食品", "法規摘要", "品牌規範", true);
+        when(categoryRepository.findByEnabledTrueOrderByIdAsc()).thenReturn(List.of(food));
+
+        List&lt;CategoryResponse&gt; result = categoryService.findEnabledCategories();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).code()).isEqualTo("FOOD");
+        assertThat(result.get(0).name()).isEqualTo("食品");
+        assertThat(result.get(0).legalSummary()).isEqualTo("法規摘要");
+    }
+
+    @Test
+    @DisplayName("沒有品類時回傳空清單")
+    void returnsEmptyListWhenNoCategory() {
+        when(categoryRepository.findByEnabledTrueOrderByIdAsc()).thenReturn(List.of());
+
+        List&lt;CategoryResponse&gt; result = categoryService.findEnabledCategories();
+
+        assertThat(result).isEmpty();
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/category/CategoryControllerTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.example.copycompliance.category.controller.CategoryController;
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.service.CategoryService;
+
+/**
+ * Controller 測試：只啟動 Web 層，用 MockMvc 模擬發出 HTTP 請求。
+ * Service 用 @MockitoBean 換成假的，所以不會碰到資料庫。
+ */
+@WebMvcTest(CategoryController.class)
+class CategoryControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private CategoryService categoryService;
+
+    @Test
+    @DisplayName("GET /api/v1/categories 回傳 JSON 陣列")
+    void listReturnsJsonArray() throws Exception {
+        CategoryResponse food = new CategoryResponse(1L, "FOOD", "食品", "法規摘要", "品牌規範", true);
+        when(categoryService.findEnabledCategories()).thenReturn(List.of(food));
+
+        mockMvc.perform(get("/api/v1/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].code").value("FOOD"))
+                .andExpect(jsonPath("$[0].name").value("食品"))
+                .andExpect(jsonPath("$[0].legalSummary").value("法規摘要"))
+                .andExpect(jsonPath("$[0].enabled").value(true));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Repository 測試真的執行 SQL（H2＋Flyway）；Service 測試用 Mockito 假造 Repository；Controller 測試用 MockMvc 檢查網址與 JSON 欄位。</li><li>方法名稱用英文、<code>@DisplayName</code> 寫中文，中文方法名稱在部分電腦會讓測試報告產生失敗。</li><li>測試失敗時修程式，不要刪測試或放寬檢查。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test</code></pre></figure><div class="box check"><span class="label">檢查點</span><p><code>BUILD SUCCESSFUL</code>，<code>build/reports/tests/test/index.html</code> 顯示 6 個測試通過。關掉 MySQL 也能跑。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 13</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/category-api
+git status        # 確認沒有 .env
+git add .
+git commit -m "feat: 新增品類查詢 API"
+git push -u origin feature/category-api</code></pre></figure><div class="box warn"><span class="label">注意</span><p><code>.env</code> 出現在 <code>git status</code> 裡就先停下來修 <code>.gitignore</code>。密碼推上 GitHub 後，刪檔也還留在歷史紀錄。</p></div><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><section class="step" id="practice"><div class="step-head"><span class="step-no">步驟 14</span><h2>練習題</h2></div>
+<ol class="plain">
+<li>新增 <code>V3__seed_cosmetic_category.sql</code> 加入「化粧品」，重新啟動後 API 回傳兩筆。你沒有改任何 Java 程式。</li>
+<li>把化粧品的 <code>enabled</code> 改成 false，API 還會回傳它嗎？是哪一行程式決定的？</li>
+<li>把 DTO 的 <code>legalSummary</code> 暫時改名，執行測試，讀懂失敗訊息後改回來。</li>
+</ol><div class="box check"><span class="label">檢查點</span><p>本章完成：API 能回傳品類、測試全過、<code>.env</code> 沒被 commit。下一章前端要呼叫這支 API，後端請保持執行。</p></div><label class="done-toggle"><input type="checkbox" data-step="practice"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch00-setup.html"><small>上一章・共用</small>第 0 章 環境準備</a><a class="next" href="ch02-frontend-category-list.html"><small>下一章・前端</small>第 2 章 專案建立與品類列表頁</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

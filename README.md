@@ -105,7 +105,7 @@ src/main/java/.../copycompliance/
 ## 文件
 
 - [docs/SPEC.md](docs/SPEC.md)：後端規格書（資料模型、API、檢核引擎、狀態機）
-- [docs/tutorial/](docs/tutorial/)：給初學者的逐步教學（第 1 章：品類查詢 API）
+- [docs/tutorial/index.html](docs/tutorial/index.html)：前後端交錯的逐步教學（課程首頁與路線圖，用瀏覽器開啟）
 - [CLAUDE.md](CLAUDE.md)：給 Claude Code 的專案開發指引
 
 ## 免責聲明
