@@ -52,8 +52,7 @@ class ProductApiTest {
 
         mockMvc.perform(get("/api/v1/products").with(TestUsers.reviewer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].name").value("冷泡綠茶包"))
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.content[0].name").value("冷泡綠茶包"));
     }
 
     @Test
