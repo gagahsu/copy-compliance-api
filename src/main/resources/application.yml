@@ -14,3 +14,13 @@ spring:
       # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
       ddl-auto: validate
     open-in-view: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    # token 有效時間（分鐘），8 小時大約是一個工作天
+    expiration-minutes: 480

@@ -13,3 +13,9 @@ spring:
     database:
       # @DataJpaTest 預設會換成另一個 H2（沒有 MySQL 相容模式），這裡要它沿用上面的設定
       replace: none
+
+app:
+  jwt:
+    # 測試專用金鑰，不是正式環境的金鑰
+    secret: test-secret-for-unit-tests-only-0123456789
+    expiration-minutes: 60

@@ -27,6 +27,11 @@ dependencies {
 	// 資料表版本管理（db/migration 底下的 SQL）
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.flywaydb:flyway-mysql'
+	// 登入與權限（Spring Security），JWT 用內建的 OAuth2 Resource Server 驗證
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+	// API 文件（Swagger UI）。springdoc 3.x 才支援 Spring Boot 4
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 
 	// 測試：用記憶體資料庫 H2，不需要安裝 MySQL 也能跑測試
@@ -35,6 +40,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
