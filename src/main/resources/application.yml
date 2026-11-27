@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: copy-compliance-api
+  config:
+    # 讀取專案根目錄的 .env（properties 格式）。檔案不存在也不會報錯。
+    import: optional:file:.env[.properties]
+  datasource:
+    # 祕密資訊一律從環境變數（或 .env）讀取，不寫死在這裡
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
+      ddl-auto: validate
+    open-in-view: false

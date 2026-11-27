@@ -1,0 +1,76 @@
+package com.example.copycompliance.category.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * 品類（對應資料表 categories）。
+ * 食品、化粧品…都是這張表裡的一筆資料，程式裡不寫死任何品類。
+ */
+@Entity
+@Table(name = "categories")
+public class Category extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 30)
+    private String code;
+
+    @Column(nullable = false, length = 50)
+    private String name;
+
+    /** 給 LLM 語意判斷用的法規摘要 */
+    @Column(name = "legal_summary", columnDefinition = "TEXT")
+    private String legalSummary;
+
+    /** 品牌語氣規範（語氣、字數、禁用詞） */
+    @Column(name = "brand_guide", columnDefinition = "TEXT")
+    private String brandGuide;
+
+    @Column(nullable = false)
+    private boolean enabled;
+
+    /** JPA 規定要有無參數建構子；設成 protected 避免其他程式誤用 */
+    protected Category() {
+    }
+
+    public Category(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+        this.code = code;
+        this.name = name;
+        this.legalSummary = legalSummary;
+        this.brandGuide = brandGuide;
+        this.enabled = enabled;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getLegalSummary() {
+        return legalSummary;
+    }
+
+    public String getBrandGuide() {
+        return brandGuide;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+}
