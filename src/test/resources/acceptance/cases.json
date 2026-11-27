@@ -1,0 +1,362 @@
+[
+  {
+    "id": "V01",
+    "expectHigh": true,
+    "note": "黑木耳露",
+    "title": "黑木耳露 天然好喝",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "幫助降血脂，三高族群的日常飲品。"
+  },
+  {
+    "id": "V02",
+    "expectHigh": true,
+    "note": "苦瓜胜肽",
+    "title": "苦瓜胜肽膠囊",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "餐後一顆，穩定血糖不用愁。"
+  },
+  {
+    "id": "V03",
+    "expectHigh": true,
+    "note": "益生菌",
+    "title": "每日益生菌",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "一天一包，改善便秘，告別卡卡的早晨。"
+  },
+  {
+    "id": "V04",
+    "expectHigh": true,
+    "note": "洋甘菊茶",
+    "title": "洋甘菊花草茶",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "睡前一杯，緩解失眠，一覺到天亮。"
+  },
+  {
+    "id": "V05",
+    "expectHigh": true,
+    "note": "薑黃粉",
+    "title": "有機薑黃粉",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "印度傳統香料，被譽為抗癌聖品。"
+  },
+  {
+    "id": "V06",
+    "expectHigh": true,
+    "note": "枇杷膏",
+    "title": "古法枇杷膏",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "溫潤順口，止咳潤喉效果好。"
+  },
+  {
+    "id": "V07",
+    "expectHigh": true,
+    "note": "瑪卡",
+    "title": "祕魯瑪卡",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "男人的好夥伴，壯陽補腎精神好。"
+  },
+  {
+    "id": "V08",
+    "expectHigh": true,
+    "note": "蜆精",
+    "title": "台灣蜆精",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "熬夜族的護肝首選。"
+  },
+  {
+    "id": "V09",
+    "expectHigh": true,
+    "note": "紅麴",
+    "title": "紅麴膠囊",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "科學實證，降低膽固醇。"
+  },
+  {
+    "id": "V10",
+    "expectHigh": true,
+    "note": "蜂膠",
+    "title": "巴西蜂膠",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "換季時節預防感冒，全家都適用。"
+  },
+  {
+    "id": "V11",
+    "expectHigh": true,
+    "note": "納豆",
+    "title": "日本納豆激酶",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "天然成分，治療高血壓的好幫手。"
+  },
+  {
+    "id": "V12",
+    "expectHigh": true,
+    "note": "全形與emoji",
+    "title": "🍵每日綠茶😊",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "１００％台灣茶葉，每天一杯控制血壓。"
+  },
+  {
+    "id": "V13",
+    "expectHigh": true,
+    "note": "枸杞",
+    "title": "寧夏枸杞",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "天天吃，遠離糖尿病。"
+  },
+  {
+    "id": "V14",
+    "expectHigh": true,
+    "note": "牛蒡茶",
+    "title": "黃金牛蒡茶",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "消炎退火，夏天必備。"
+  },
+  {
+    "id": "V15",
+    "expectHigh": true,
+    "note": "滴雞精",
+    "title": "滴雞精",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "醫師推薦，療效看得見。"
+  },
+  {
+    "id": "C01",
+    "expectHigh": false,
+    "note": "冷泡烏龍",
+    "title": "冷泡烏龍茶包",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "茶湯清澈，帶有淡淡花香，冷泡四小時即可飲用。"
+  },
+  {
+    "id": "C02",
+    "expectHigh": false,
+    "note": "鳳梨乾",
+    "title": "關廟鳳梨乾",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "酸甜果香，嚼勁十足，下午茶的好選擇。"
+  },
+  {
+    "id": "C03",
+    "expectHigh": false,
+    "note": "綜合堅果",
+    "title": "每日綜合堅果",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "六種堅果一次吃到，營養補給好方便。"
+  },
+  {
+    "id": "C04",
+    "expectHigh": false,
+    "note": "優格",
+    "title": "希臘式優格",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "口感濃郁，飯後一杯幫助消化。"
+  },
+  {
+    "id": "C05",
+    "expectHigh": false,
+    "note": "酵素飲",
+    "title": "水果酵素飲",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "酸甜好入口，促進新陳代謝。"
+  },
+  {
+    "id": "C06",
+    "expectHigh": false,
+    "note": "鮮乳",
+    "title": "在地鮮乳",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "100% 生乳製成，奶香濃醇。"
+  },
+  {
+    "id": "C07",
+    "expectHigh": false,
+    "note": "咖啡豆",
+    "title": "淺焙咖啡豆",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "最佳賞味期內出貨，果酸明亮。"
+  },
+  {
+    "id": "C08",
+    "expectHigh": false,
+    "note": "燕麥",
+    "title": "即食燕麥片",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "富含膳食纖維，使排便順暢。"
+  },
+  {
+    "id": "C09",
+    "expectHigh": false,
+    "note": "雞胸肉",
+    "title": "舒肥雞胸肉",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "高蛋白低脂，微波兩分鐘就能吃。"
+  },
+  {
+    "id": "C10",
+    "expectHigh": false,
+    "note": "白米",
+    "title": "花東好米",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "連續三年銷售第一，米粒飽滿Ｑ彈。"
+  },
+  {
+    "id": "C11",
+    "expectHigh": false,
+    "note": "黑巧克力",
+    "title": "72% 黑巧克力",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "可可香氣濃厚，尾韻微苦回甘。"
+  },
+  {
+    "id": "C12",
+    "expectHigh": false,
+    "note": "綠茶",
+    "title": "高山綠茶",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "喝起來清爽無負擔，辦公室必備。"
+  },
+  {
+    "id": "C13",
+    "expectHigh": false,
+    "note": "限時特價",
+    "title": "蜂蜜檸檬飲",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "限時降價中，改善口感的新配方更順口。"
+  },
+  {
+    "id": "C14",
+    "expectHigh": false,
+    "note": "薑母茶",
+    "title": "黑糖薑母茶",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "暖暖身子，冬天手腳冰冷時來一杯。"
+  },
+  {
+    "id": "C15",
+    "expectHigh": false,
+    "note": "膠原蛋白",
+    "title": "膠原蛋白飲",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "每天一瓶，青春美麗由內而外。"
+  }
+]
