@@ -294,18 +294,59 @@ a.ch-card:hover { border-color: var(--back); }
   <div class="node"><b>LlmClient</b><span>OpenAI 相容 API</span></div>
 </div>
 <div class="meta"><span><b>預計時間</b> 2～3 小時</span><span><b>對應 SPEC</b> 5.3 LLM 呼叫約定</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#config">設定與套件</a></li><li><a href="#client">LlmClient 介面與實作</a></li><li><a href="#json">JSON 解析、驗證與重試</a></li><li><a href="#template">文案模板</a></li><li><a href="#generate">組提示詞與生成</a></li><li><a href="#test">測試（一律 mock LLM）</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="config"><div class="step-head"><span class="step-no">步驟 1</span><h2>設定與套件</h2></div><figure class="code"><figcaption><span><span class="path">build.gradle（在 dependencies 加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-groovy">	// 呼叫外部 HTTP API（LLM）用的 RestClient
-	implementation 'org.springframework.boot:spring-boot-starter-restclient'</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/resources/application.yml（在 app 底下加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml">  llm:
-    # OpenAI 相容 API，例如 https://openrouter.ai/api/v1 或 https://api.groq.com/openai/v1
+	implementation 'org.springframework.boot:spring-boot-starter-restclient'</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/resources/application.yml（修改後全文）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml">spring:
+  application:
+    name: copy-compliance-api
+  config:
+    # 讀取專案根目錄的 .env（properties 格式）。檔案不存在也不會報錯。
+    import: optional:file:.env[.properties]
+  datasource:
+    # 祕密資訊一律從環境變數（或 .env）讀取，不寫死在這裡
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
+      ddl-auto: validate
+    open-in-view: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    # token 有效時間（分鐘），8 小時大約是一個工作天
+    expiration-minutes: 480
+  llm:
+    # OpenAI 相容 API，本專案使用 Mistral：https://api.mistral.ai/v1
     base-url: ${LLM_BASE_URL:}
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
     timeout-seconds: 30
   compliance:
     # 語意判斷層（LLM）。沒有 LLM 可用時可設為 false，只用規則比對層
-    semantic-check-enabled: ${SEMANTIC_CHECK_ENABLED:true}</code></pre></figure><figure class="code"><figcaption><span><span class="path">.env.example（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-ini"># LLM（OpenAI 相容 API）。例：LLM_BASE_URL=https://openrouter.ai/api/v1
-# ……
+    semantic-check-enabled: ${SEMANTIC_CHECK_ENABLED:true}</code></pre></figure><figure class="code"><figcaption><span><span class="path">.env.example</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-ini"># 複製這個檔案為 .env，再填入自己的設定。.env 已被 .gitignore 排除，不會被 commit。
+# 注意：這是 properties 格式，等號兩邊不要加空白，值也不要加引號。
+
+# 資料庫
+DB_URL=jdbc:mysql://localhost:3306/copy_compliance?serverTimezone=Asia/Taipei
+DB_USERNAME=root
+DB_PASSWORD=root
+
+# JWT 簽章金鑰，至少 32 個字元，自己隨便打一串亂碼
+# 預設帳號（密碼）：buyer@example.com（buyer123）、reviewer@example.com（reviewer123）、admin@example.com（admin123）
+JWT_SECRET=please-change-me-to-a-long-random-string
+
+# LLM（OpenAI 相容 API）。本專案使用 Mistral：
+# LLM_BASE_URL=https://api.mistral.ai/v1、LLM_MODEL=mistral-small-latest，API key 到 console.mistral.ai 申請
+LLM_BASE_URL=
+LLM_API_KEY=
+LLM_MODEL=
 # 沒有 LLM 可用時設為 false：檢核只用規則比對層（生成文案仍需要 LLM）
-SEMANTIC_CHECK_ENABLED=true</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Spring Boot 4 把 <code>RestClient</code> 拆到 <code>spring-boot-starter-restclient</code>，要另外加。</li><li>到免費 LLM 服務（例如 OpenRouter、Groq）申請 API key，填進 <code>.env</code>；換服務只改這三個變數。</li><li>沒有 LLM 時把 <code>SEMANTIC_CHECK_ENABLED</code> 設成 false，檢核仍可用規則層運作。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="client"><div class="step-head"><span class="step-no">步驟 2</span><h2>LlmClient 介面與實作</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmClient.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
+SEMANTIC_CHECK_ENABLED=true</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Spring Boot 4 把 <code>RestClient</code> 拆到 <code>spring-boot-starter-restclient</code>，要另外加。</li><li>本專案使用 Mistral：到 console.mistral.ai 申請 API key，並在 Billing 開通方案（免費的 Experiment 方案需手機驗證，沒開通會收到 HTTP 402）。<code>LLM_BASE_URL=https://api.mistral.ai/v1</code>、<code>LLM_MODEL=mistral-small-latest</code>；換服務只改這三個變數。</li><li>沒有 LLM 時把 <code>SEMANTIC_CHECK_ENABLED</code> 設成 false，檢核仍可用規則層運作。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="client"><div class="step-head"><span class="step-no">步驟 2</span><h2>LlmClient 介面與實作</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmClient.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
 
 /**
  * 所有 LLM 呼叫的唯一入口（SPEC 第 5.3 節）。
@@ -381,6 +422,8 @@ public class LlmConfig {
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -397,6 +440,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  */
 @Component
 public class OpenAiCompatibleLlmClient implements LlmClient {
+
+    private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleLlmClient.class);
 
     private final RestClient restClient;
     private final LlmProperties properties;
@@ -425,8 +470,11 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
                     .header("Authorization", "Bearer " + properties.apiKey())
                     .body(body)
                     .retrieve()
-                    .onStatus(status -&gt; status.value() == HttpStatus.TOO_MANY_REQUESTS.value(), (req, res) -&gt; {
-                        throw new LlmRateLimitedException("AI 服務忙碌中，請稍後再試");
+                    // 429 速率限制、402 額度不足（例如帳號未開通付費或免費方案）→ 503 LLM_RATE_LIMITED
+                    .onStatus(status -&gt; status.value() == HttpStatus.TOO_MANY_REQUESTS.value()
+                            || status.value() == HttpStatus.PAYMENT_REQUIRED.value(), (req, res) -&gt; {
+                        log.warn("LLM 服務回應 {}：額度或速率限制", res.getStatusCode().value());
+                        throw new LlmRateLimitedException("AI 服務忙碌中或額度不足，請稍後再試");
                     })
                     .body(ChatResponse.class);
             if (response == null || response.choices() == null || response.choices().isEmpty()
@@ -435,7 +483,8 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
             }
             return response.choices().get(0).message().content();
         } catch (RestClientException ex) {
-            // 連線失敗、逾時、4xx/5xx（429 以外）
+            // 連線失敗、逾時、其他 4xx/5xx。詳細原因只寫 log，不回給前端
+            log.warn("LLM 服務呼叫失敗：{}", ex.getMessage());
             throw new LlmBadResponseException("AI 服務呼叫失敗：" + ex.getClass().getSimpleName());
         }
     }
@@ -457,7 +506,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Message(String content) {
     }
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Service 只依賴介面，測試時用 Mockito 換成假的，不會呼叫真實 LLM。</li><li>HTTP 429（免費額度用完）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。</li><li>逾時 30 秒寫在 <code>LlmConfig</code>；把 RestClient 的建立放在設定類別，測試才能換成假伺服器。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="client"> 我完成這個步驟了</label></section><section class="step" id="json"><div class="step-head"><span class="step-no">步驟 3</span><h2>JSON 解析、驗證與重試</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmJsonCaller.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Service 只依賴介面，測試時用 Mockito 換成假的，不會呼叫真實 LLM。</li><li>HTTP 429（速率限制）與 402（額度不足、帳號未開通方案）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。</li><li>逾時 30 秒寫在 <code>LlmConfig</code>；把 RestClient 的建立放在設定類別，測試才能換成假伺服器。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="client"> 我完成這個步驟了</label></section><section class="step" id="json"><div class="step-head"><span class="step-no">步驟 3</span><h2>JSON 解析、驗證與重試</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmJsonCaller.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
 
 import java.util.function.Predicate;
 
@@ -1031,6 +1080,16 @@ class OpenAiCompatibleLlmClientTest {
     void rateLimited() {
         server.expect(requestTo("https://llm.example.com/v1/chat/completions"))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+        assertThatThrownBy(() -&gt; client.chat("s", "u", LlmOptions.forCheck()))
+                .isInstanceOf(LlmRateLimitedException.class);
+    }
+
+    @Test
+    @DisplayName("HTTP 402（帳號額度不足）也轉成 LlmRateLimitedException")
+    void paymentRequired() {
+        server.expect(requestTo("https://llm.example.com/v1/chat/completions"))
+                .andRespond(withStatus(HttpStatus.PAYMENT_REQUIRED));
 
         assertThatThrownBy(() -&gt; client.chat("s", "u", LlmOptions.forCheck()))
                 .isInstanceOf(LlmRateLimitedException.class);
