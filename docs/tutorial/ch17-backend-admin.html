@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 17 章 後台維護與規則 CSV 匯入</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page back" data-progress-key="cc-tut-ch17"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 17 章</div><div class="chapter">後台維護與規則 CSV 匯入</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#category"><span class="n"><span>1</span></span><span>品類的新增與修改</span></a></li><li><a href="#rules"><span class="n"><span>2</span></span><span>規則維護</span></a></li><li><a href="#csv"><span class="n"><span>3</span></span><span>CSV 匯入</span></a></li><li><a href="#test"><span class="n"><span>4</span></span><span>測試：品類通用</span></a></li><li><a href="#commit"><span class="n"><span>5</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side back">後端</span>　第 17 章</div><h1>後台維護與規則 CSV 匯入</h1><p class="lead">管理員可以新增品類、維護規則、用 CSV 批次匯入規則。完成後驗證 SPEC 最重要的一項：<strong>不改程式就能新增品類並完成檢核</strong>。</p>
+<div class="meta"><span><b>預計時間</b> 2 小時</span><span><b>對應 SPEC</b> 7.2 後台端點、第 8 節 CSV 欄位、第 10 節品類通用</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#category">品類的新增與修改</a></li><li><a href="#rules">規則維護</a></li><li><a href="#csv">CSV 匯入</a></li><li><a href="#test">測試：品類通用</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="category"><div class="step-head"><span class="step-no">步驟 1</span><h2>品類的新增與修改</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/entity/Category.java（加入 update 方法）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /** 後台修改品類 */
+    public void update(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+        this.code = code;
+        this.name = name;
+        this.legalSummary = legalSummary;
+        this.brandGuide = brandGuide;
+        this.enabled = enabled;
+    }</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/repository/CategoryRepository.java（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">import java.util.Optional;
+// ……
+
+    /** 後台用：包含停用的品類 */
+    List&lt;Category&gt; findAllByOrderByIdAsc();
+
+    Optional&lt;Category&gt; findByCode(String code);</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/dto/CategoryRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** 後台新增或修改品類 */
+public record CategoryRequest(
+        @NotBlank(message = "請輸入代碼")
+        @Pattern(regexp = "[A-Z][A-Z0-9_]{1,29}", message = "代碼只能用大寫英文、數字與底線，例如 COSMETIC")
+        String code,
+        @NotBlank(message = "請輸入名稱") @Size(max = 50, message = "名稱最多 50 字") String name,
+        String legalSummary,
+        String brandGuide,
+        boolean enabled) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/service/CategoryService.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.category.dto.CategoryRequest;
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.common.exception.NotFoundException;
+import com.example.copycompliance.common.exception.ValidationException;
+
+/**
+ * 品類的商業邏輯。Controller 只負責接收請求，邏輯都放在這裡。
+ */
+@Service
+public class CategoryService {
+
+    private final CategoryRepository categoryRepository;
+
+    /** 建構子注入：Spring 會自動把 CategoryRepository 傳進來 */
+    public CategoryService(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
+
+    /** 取得所有啟用中的品類 */
+    @Transactional(readOnly = true)
+    public List&lt;CategoryResponse&gt; findEnabledCategories() {
+        List&lt;Category&gt; categories = categoryRepository.findByEnabledTrueOrderByIdAsc();
+        return categories.stream()
+                .map(CategoryResponse::from)
+                .toList();
+    }
+
+    /** 後台：所有品類（含停用） */
+    @Transactional(readOnly = true)
+    public List&lt;CategoryResponse&gt; findAllCategories() {
+        return categoryRepository.findAllByOrderByIdAsc().stream().map(CategoryResponse::from).toList();
+    }
+
+    @Transactional
+    public CategoryResponse create(CategoryRequest request) {
+        if (categoryRepository.findByCode(request.code()).isPresent()) {
+            throw new ValidationException("code", "代碼已存在");
+        }
+        Category category = new Category(request.code(), request.name().trim(), request.legalSummary(),
+                request.brandGuide(), request.enabled());
+        return CategoryResponse.from(categoryRepository.save(category));
+    }
+
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -&gt; new NotFoundException("找不到品類 id=" + id));
+        categoryRepository.findByCode(request.code())
+                .filter(other -&gt; !other.getId().equals(id))
+                .ifPresent(other -&gt; {
+                    throw new ValidationException("code", "代碼已存在");
+                });
+        category.update(request.code(), request.name().trim(), request.legalSummary(), request.brandGuide(),
+                request.enabled());
+        return CategoryResponse.from(category);
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/controller/CategoryController.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.category.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.copycompliance.category.dto.CategoryRequest;
+import com.example.copycompliance.category.dto.CategoryResponse;
+import com.example.copycompliance.category.service.CategoryService;
+
+import jakarta.validation.Valid;
+
+/**
+ * 品類 API。路徑與回傳格式以 docs/SPEC.md 第 7 節為準。
+ */
+@RestController
+@RequestMapping("/api/v1/categories")
+public class CategoryController {
+
+    private final CategoryService categoryService;
+
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
+    }
+
+    /** GET /api/v1/categories：啟用中的品類 */
+    @GetMapping
+    public List&lt;CategoryResponse&gt; list() {
+        return categoryService.findEnabledCategories();
+    }
+
+    /** GET /api/v1/categories/all：後台用，包含停用的品類 */
+    @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List&lt;CategoryResponse&gt; listAll() {
+        return categoryService.findAllCategories();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
+        return categoryService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
+        return categoryService.update(id, request);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>代碼只能用大寫英文、數字與底線（<code>@Pattern</code>）。</li><li><code>GET /categories</code> 仍只回傳啟用中的；後台用 <code>GET /categories/all</code> 看到停用的品類。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="category"> 我完成這個步驟了</label></section><section class="step" id="rules"><div class="step-head"><span class="step-no">步驟 2</span><h2>規則維護</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/dto/RuleRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.dto;
+
+import com.example.copycompliance.compliance.entity.MatchType;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** 新增或修改規則 */
+public record RuleRequest(
+        @NotNull(message = "請選擇品類") Long categoryId,
+        @NotBlank(message = "請輸入規則代碼") @Size(max = 30, message = "規則代碼最多 30 字") String ruleCode,
+        @NotNull(message = "請選擇比對方式") MatchType matchType,
+        @NotBlank(message = "請輸入比對內容") @Size(max = 200, message = "比對內容最多 200 字") String pattern,
+        @NotNull(message = "請選擇風險等級") RiskLevel riskLevel,
+        @NotBlank(message = "請輸入條文依據") @Size(max = 100, message = "條文依據最多 100 字") String legalBasis,
+        @NotBlank(message = "請輸入理由") @Size(max = 300, message = "理由最多 300 字") String reason,
+        @Size(max = 300, message = "改寫建議最多 300 字") String suggestion,
+        boolean enabled) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/dto/RuleResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.dto;
+
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.MatchType;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+public record RuleResponse(Long id, Long categoryId, String categoryCode, String ruleCode, MatchType matchType,
+        String pattern, RiskLevel riskLevel, String legalBasis, String reason, String suggestion, boolean enabled) {
+
+    public static RuleResponse from(ComplianceRule r) {
+        return new RuleResponse(r.getId(), r.getCategory().getId(), r.getCategory().getCode(), r.getRuleCode(),
+                r.getMatchType(), r.getPattern(), r.getRiskLevel(), r.getLegalBasis(), r.getReason(),
+                r.getSuggestion(), r.isEnabled());
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/controller/RuleController.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.controller;
+
+import java.io.IOException;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.example.copycompliance.compliance.dto.RuleImportResult;
+import com.example.copycompliance.compliance.dto.RuleRequest;
+import com.example.copycompliance.compliance.dto.RuleResponse;
+import com.example.copycompliance.compliance.service.RuleService;
+
+import jakarta.validation.Valid;
+
+/** 規則庫 API，只有 ADMIN 可以使用（寫在類別上，整個 Controller 都套用） */
+@RestController
+@RequestMapping("/api/v1/rules")
+@PreAuthorize("hasRole('ADMIN')")
+public class RuleController {
+
+    private final RuleService ruleService;
+
+    public RuleController(RuleService ruleService) {
+        this.ruleService = ruleService;
+    }
+
+    @GetMapping
+    public List&lt;RuleResponse&gt; list(@RequestParam(required = false) Long categoryId) {
+        return ruleService.list(categoryId);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public RuleResponse create(@Valid @RequestBody RuleRequest request) {
+        return ruleService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    public RuleResponse update(@PathVariable Long id, @Valid @RequestBody RuleRequest request) {
+        return ruleService.update(id, request);
+    }
+
+    /** 上傳 CSV（multipart/form-data，欄位名稱 file） */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public RuleImportResult importCsv(@RequestPart("file") MultipartFile file) throws IOException {
+        return ruleService.importCsv(file.getInputStream());
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>@PreAuthorize</code> 寫在類別上，整個 Controller 都只有 ADMIN 能用。</li><li>上傳檔案用 <code>@RequestPart("file") MultipartFile</code>。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="rules"> 我完成這個步驟了</label></section><section class="step" id="csv"><div class="step-head"><span class="step-no">步驟 3</span><h2>CSV 匯入</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/service/CsvParser.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 簡單的 CSV 解析：逗號分隔，欄位可以用雙引號包住（裡面可以有逗號），雙引號寫兩次代表一個雙引號。
+ * 一行就是一筆，不支援欄位內換行。
+ */
+public final class CsvParser {
+
+    private CsvParser() {
+    }
+
+    public static List&lt;String&gt; parseLine(String line) {
+        List&lt;String&gt; fields = new ArrayList&lt;&gt;();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i &lt; line.length(); i++) {
+            char c = line.charAt(i);
+            if (inQuotes) {
+                if (c == '"' &amp;&amp; i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else if (c == '"') {
+                    inQuotes = false;
+                } else {
+                    current.append(c);
+                }
+            } else if (c == '"') {
+                inQuotes = true;
+            } else if (c == ',') {
+                fields.add(current.toString().trim());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        fields.add(current.toString().trim());
+        return fields;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/dto/RuleImportResult.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.dto;
+
+import java.util.List;
+
+/** CSV 匯入結果：成功與失敗筆數，以及每一筆失敗的行號與原因 */
+public record RuleImportResult(int successCount, int failureCount, List&lt;Failure&gt; failures) {
+
+    public record Failure(int line, String reason) {
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/service/RuleService.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.common.exception.NotFoundException;
+import com.example.copycompliance.common.exception.ValidationException;
+import com.example.copycompliance.compliance.dto.RuleImportResult;
+import com.example.copycompliance.compliance.dto.RuleRequest;
+import com.example.copycompliance.compliance.dto.RuleResponse;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.MatchType;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
+
+/** 規則庫維護與 CSV 匯入 */
+@Service
+public class RuleService {
+
+    /** CSV 欄位順序（SPEC 第 8 節） */
+    static final String CSV_HEADER = "rule_code,category_code,match_type,pattern,risk_level,legal_basis,reason,suggestion";
+
+    private final ComplianceRuleRepository ruleRepository;
+    private final CategoryRepository categoryRepository;
+
+    public RuleService(ComplianceRuleRepository ruleRepository, CategoryRepository categoryRepository) {
+        this.ruleRepository = ruleRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;RuleResponse&gt; list(Long categoryId) {
+        List&lt;ComplianceRule&gt; rules = categoryId == null
+                ? ruleRepository.findAllByOrderByRuleCodeAsc()
+                : ruleRepository.findByCategoryIdOrderByRuleCodeAsc(categoryId);
+        return rules.stream().map(RuleResponse::from).toList();
+    }
+
+    @Transactional
+    public RuleResponse create(RuleRequest r) {
+        if (ruleRepository.findByRuleCode(r.ruleCode()).isPresent()) {
+            throw new ValidationException("ruleCode", "規則代碼已存在");
+        }
+        ComplianceRule rule = new ComplianceRule(findCategory(r.categoryId()), r.ruleCode().trim());
+        apply(rule, r);
+        return RuleResponse.from(ruleRepository.save(rule));
+    }
+
+    @Transactional
+    public RuleResponse update(Long id, RuleRequest r) {
+        ComplianceRule rule = ruleRepository.findById(id).orElseThrow(() -&gt; new NotFoundException("找不到規則 id=" + id));
+        apply(rule, r);
+        return RuleResponse.from(rule);
+    }
+
+    /**
+     * CSV 批次匯入。第一行必須是標題列。rule_code 已存在就更新，不存在就新增。
+     * 有問題的那一行會略過並記錄原因，不影響其他行。
+     */
+    @Transactional
+    public RuleImportResult importCsv(InputStream input) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
+        String header = reader.readLine();
+        if (header == null || !header.replace("﻿", "").trim().equalsIgnoreCase(CSV_HEADER)) {
+            throw new ValidationException("file", "第一行必須是標題列：" + CSV_HEADER);
+        }
+        int success = 0;
+        List&lt;RuleImportResult.Failure&gt; failures = new ArrayList&lt;&gt;();
+        String line;
+        int lineNo = 1;
+        while ((line = reader.readLine()) != null) {
+            lineNo++;
+            if (line.isBlank()) {
+                continue;
+            }
+            try {
+                importRow(CsvParser.parseLine(line));
+                success++;
+            } catch (ValidationException ex) {
+                failures.add(new RuleImportResult.Failure(lineNo, ex.getMessage()));
+            }
+        }
+        return new RuleImportResult(success, failures.size(), failures);
+    }
+
+    private void importRow(List&lt;String&gt; f) {
+        if (f.size() != 8) {
+            throw new ValidationException("file", "欄位數應為 8，實際為 " + f.size());
+        }
+        Category category = categoryRepository.findByCode(f.get(1))
+                .orElseThrow(() -&gt; new ValidationException("file", "品類代碼不存在：" + f.get(1)));
+        MatchType matchType = parseEnum(MatchType.class, f.get(2), "match_type");
+        RiskLevel riskLevel = parseEnum(RiskLevel.class, f.get(4), "risk_level");
+        if (f.get(0).isEmpty() || f.get(3).isEmpty() || f.get(5).isEmpty() || f.get(6).isEmpty()) {
+            throw new ValidationException("file", "rule_code、pattern、legal_basis、reason 不可空白");
+        }
+        RuleRequest request = new RuleRequest(category.getId(), f.get(0), matchType, f.get(3), riskLevel, f.get(5),
+                f.get(6), f.get(7).isEmpty() ? null : f.get(7), true);
+        // 已存在就更新；不存在就建立新的（先填好內容再儲存）
+        ComplianceRule rule = ruleRepository.findByRuleCode(f.get(0))
+                .orElseGet(() -&gt; new ComplianceRule(category, f.get(0)));
+        apply(rule, request);
+        ruleRepository.save(rule);
+    }
+
+    private void apply(ComplianceRule rule, RuleRequest r) {
+        validatePattern(r.matchType(), r.pattern());
+        rule.update(findCategory(r.categoryId()), r.matchType(), r.pattern(), r.riskLevel(), r.legalBasis(),
+                r.reason(), r.suggestion(), r.enabled());
+    }
+
+    /** REGEX 先試著編譯，寫錯就不讓它存進資料庫 */
+    private void validatePattern(MatchType type, String pattern) {
+        if (type == MatchType.REGEX) {
+            try {
+                Pattern.compile(pattern);
+            } catch (PatternSyntaxException ex) {
+                throw new ValidationException("pattern", "正規表示式格式錯誤：" + pattern);
+            }
+        }
+    }
+
+    private static &lt;E extends Enum&lt;E&gt;&gt; E parseEnum(Class&lt;E&gt; type, String value, String field) {
+        try {
+            return Enum.valueOf(type, value.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new ValidationException("file", field + " 不合法：" + value);
+        }
+    }
+
+    private Category findCategory(Long id) {
+        return categoryRepository.findById(id).orElseThrow(() -&gt; new ValidationException("categoryId", "品類不存在"));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>欄位順序照 SPEC 第 8 節，第一行必須是標題列。</li><li>rule_code 已存在就更新，不存在就新增；有問題的那一行記錄行號與原因，不影響其他行。</li><li>REGEX 先試著編譯，寫錯就不讓它存進資料庫。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="csv"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 4</span><h2>測試：品類通用</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/admin/AdminApiTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.admin;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.example.copycompliance.llm.LlmClient;
+import com.example.copycompliance.support.TestUsers;
+import com.jayway.jsonpath.JsonPath;
+
+/**
+ * 後台維護。最重要的一個測試是「品類通用」（SPEC 第 10 節）：
+ * 只透過 API 新增品類與規則，不改任何程式，就能完成一次檢核。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class AdminApiTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private LlmClient llmClient;
+
+    private int postJson(String url, String json) throws Exception {
+        String body = mockMvc.perform(post(url).with(TestUsers.admin())
+                .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    @Test
+    @DisplayName("品類通用：新增化粧品品類與規則後，不改程式就能檢核")
+    void newCategoryWithoutCodeChange() throws Exception {
+        when(llmClient.chat(anyString(), anyString(), any())).thenReturn("{\"findings\": []}");
+
+        int categoryId = postJson("/api/v1/categories", """
+                { "code": "COSMETIC", "name": "化粧品", "legalSummary": "化粧品衛生安全管理法第 10 條", "enabled": true }
+                """);
+        postJson("/api/v1/rules", """
+                { "categoryId": %d, "ruleCode": "CS-MED-001", "matchType": "KEYWORD", "pattern": "消除痘痘",
+                  "riskLevel": "HIGH", "legalBasis": "化粧品衛生安全管理法第 10 條", "reason": "宣稱醫療效能",
+                  "suggestion": "改為「讓肌膚看起來清爽」", "enabled": true }
+                """.formatted(categoryId));
+        int productId = postJson("/api/v1/products", """
+                { "categoryId": %d, "name": "清爽洗面乳", "sellingPoints": ["溫和"], "channel": "電商" }
+                """.formatted(categoryId));
+        int copyId = postJson("/api/v1/copies/import", """
+                { "productId": %d, "title": "清爽洗面乳", "bullets": ["溫和", "清爽", "好沖洗"], "description": "幫你消除痘痘" }
+                """.formatted(productId));
+
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.admin()))
+                .andExpect(jsonPath("$.check.findings[0].matchedText").value("消除痘痘"))
+                .andExpect(jsonPath("$.check.findings[0].legalBasis").value("化粧品衛生安全管理法第 10 條"));
+
+        mockMvc.perform(get("/api/v1/categories").with(TestUsers.buyer()))
+                .andExpect(jsonPath("$[?(@.code == 'COSMETIC')].name").value("化粧品"));
+    }
+
+    @Test
+    @DisplayName("CSV 匯入：成功的寫入，失敗的回報行號與原因")
+    void importCsv() throws Exception {
+        String csv = """
+                rule_code,category_code,match_type,pattern,risk_level,legal_basis,reason,suggestion
+                FD-CSV-001,FOOD,KEYWORD,神奇功效,MEDIUM,準則第 4 條,誇張用語,"改為「風味獨特」"
+                FD-CSV-002,FOOD,REGEX,(壞掉的,HIGH,準則第 5 條,regex 寫錯,
+                FD-CSV-003,NOPE,KEYWORD,x,HIGH,準則,不存在的品類,
+                """;
+        MockMultipartFile file = new MockMultipartFile("file", "rules.csv", "text/csv",
+                csv.getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/api/v1/rules/import").file(file).with(TestUsers.admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.successCount").value(1))
+                .andExpect(jsonPath("$.failureCount").value(2))
+                .andExpect(jsonPath("$.failures[0].line").value(3))
+                .andExpect(jsonPath("$.failures[1].reason").value("品類代碼不存在：NOPE"));
+
+        mockMvc.perform(get("/api/v1/rules?categoryId=1").with(TestUsers.admin()))
+                .andExpect(jsonPath("$[?(@.ruleCode == 'FD-CSV-001')].suggestion").value("改為「風味獨特」"));
+    }
+
+    @Test
+    @DisplayName("規則的 regex 寫錯時不能儲存；非 ADMIN 不能使用規則 API")
+    void ruleValidationAndPermission() throws Exception {
+        mockMvc.perform(post("/api/v1/rules").with(TestUsers.admin()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "categoryId": 1, "ruleCode": "FD-BAD-001", "matchType": "REGEX", "pattern": "(abc",
+                          "riskLevel": "HIGH", "legalBasis": "x", "reason": "x", "enabled": true }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.pattern").exists());
+        mockMvc.perform(get("/api/v1/rules").with(TestUsers.buyer()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("品類代碼重複回傳 VALIDATION_ERROR；後台可以看到停用的品類")
+    void categoryValidation() throws Exception {
+        mockMvc.perform(post("/api/v1/categories").with(TestUsers.admin()).contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"code\": \"FOOD\", \"name\": \"重複\", \"enabled\": true }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.code").value("代碼已存在"));
+        mockMvc.perform(get("/api/v1/categories/all").with(TestUsers.admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("FOOD"));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>第一個測試只透過 API 新增「化粧品」與一條規則，就能檢核化粧品文案，完全沒有改 Java 程式。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>全部通過。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 5</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/admin
+git add .
+git commit -m "feat: 後台維護（品類、規則）與規則 CSV 匯入"
+git push -u origin feature/admin</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch16-frontend-review.html"><small>上一章・前端</small>第 16 章 送審、匯出與審核頁</a><a class="next" href="ch18-frontend-admin.html"><small>下一章・前端</small>第 18 章 後台頁面</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

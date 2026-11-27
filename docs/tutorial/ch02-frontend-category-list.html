@@ -511,7 +511,7 @@ html, body { height: 100%; }
 body {
   margin: 0;
   font-family: Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>loadComponent</code> 是延遲載入：進到這個網址才下載這頁的程式。</li><li>首頁暫時導到品類頁；第 6 章做完角色選單後改成依角色導向，<code>/admin/*</code> 也會加上權限檢查。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 9</span><h2>啟動並查看畫面</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash"># 終端機 1（copy-compliance-api）
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>loadComponent</code> 是延遲載入：進到這個網址才下載這頁的程式。</li><li>首頁暫時導到品類頁；第 6 章做完角色選單後改成依角色導向，<code>/admin/*</code> 也會加上權限檢查；第 18 章會在這一頁加上新增與編輯。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 9</span><h2>啟動並查看畫面</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash"># 終端機 1（copy-compliance-api）
 ./gradlew bootRun
 # 終端機 2（copy-compliance-web）
 npm start</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>打開 <a href="http://localhost:4200" target="_blank" rel="noopener">http://localhost:4200</a> 看到本章開頭的畫面。按 <kbd>F12</kbd> → Network 能看到 <code>categories</code> 請求。</p>
@@ -636,7 +636,7 @@ git push -u origin feature/category-list</code></pre></figure><div class="box no
 <li>做完第 1 章練習 1（新增化粧品）後重新整理頁面：表格多一列，前端一行都沒改。</li>
 <li>在表格加上「品牌規範」欄位，並補一個測試檢查它有顯示。</li>
 <li>把 service 的網址暫時改錯，執行測試，讀懂錯誤訊息後改回來。</li>
-</ol><div class="box check"><span class="label">檢查點</span><p>本章完成：前後端打通、後端關掉時有錯誤訊息、測試全過。下一階段開始做登入與權限。</p></div><label class="done-toggle"><input type="checkbox" data-step="practice"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch01-backend-category-api.html"><small>上一章・後端</small>第 1 章 專案建立與品類 API</a><span class="disabled next"><small>下一章・規劃中</small>第 3 章 統一錯誤格式與輸入驗證</span></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</ol><div class="box check"><span class="label">檢查點</span><p>本章完成：前後端打通、後端關掉時有錯誤訊息、測試全過。下一階段開始做登入與權限。</p></div><label class="done-toggle"><input type="checkbox" data-step="practice"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch01-backend-category-api.html"><small>上一章・後端</small>第 1 章 專案建立與品類 API</a><a class="next" href="ch03-backend-errors.html"><small>下一章・後端</small>第 3 章 統一錯誤格式與輸入驗證</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
 <script>
 (function () {

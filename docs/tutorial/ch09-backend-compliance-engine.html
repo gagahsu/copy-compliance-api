@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 9 章 規則庫與檢核引擎</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page back" data-progress-key="cc-tut-ch09"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 9 章</div><div class="chapter">規則庫與檢核引擎</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#table"><span class="n"><span>1</span></span><span>規則資料表與種子規則</span></a></li><li><a href="#enums"><span class="n"><span>2</span></span><span>Entity 與列舉</span></a></li><li><a href="#normalize"><span class="n"><span>3</span></span><span>正規化與位置對照表</span></a></li><li><a href="#engine"><span class="n"><span>4</span></span><span>檢核引擎</span></a></li><li><a href="#test"><span class="n"><span>5</span></span><span>單元測試</span></a></li><li><a href="#commit"><span class="n"><span>6</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side back">後端</span>　第 9 章</div><h1>規則庫與檢核引擎</h1><p class="lead">系統的核心：用資料庫裡的規則比對文案，找出違規詞句，並回報它在「使用者看到的原文」中的正確位置。</p>
+<div class="flow">
+  <div class="node"><b>正規化</b><span>全形轉半形、合併空白</span></div><div class="arrow">→</div>
+  <div class="node"><b>規則比對</b><span>KEYWORD／REGEX</span></div><div class="arrow">→</div>
+  <div class="node"><b>合併重疊</b><span>保留風險較高的</span></div><div class="arrow">→</div>
+  <div class="node"><b>白名單排除</b><span>ALLOW 覆蓋的移除</span></div>
+</div>
+<div class="meta"><span><b>預計時間</b> 3 小時</span><span><b>對應 SPEC</b> 第 5 節檢核引擎</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#table">規則資料表與種子規則</a></li><li><a href="#enums">Entity 與列舉</a></li><li><a href="#normalize">正規化與位置對照表</a></li><li><a href="#engine">檢核引擎</a></li><li><a href="#test">單元測試</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="table"><div class="step-head"><span class="step-no">步驟 1</span><h2>規則資料表與種子規則</h2></div><figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V6__create_compliance_rules.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 法規規則。match_type：KEYWORD（子字串）或 REGEX（正規表示式）
+-- risk_level：HIGH / MEDIUM / HINT，ALLOW 代表白名單（可使用的詞句）
+CREATE TABLE compliance_rules (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    category_id BIGINT       NOT NULL,
+    rule_code   VARCHAR(30)  NOT NULL,
+    match_type  VARCHAR(20)  NOT NULL,
+    pattern     VARCHAR(200) NOT NULL,
+    risk_level  VARCHAR(10)  NOT NULL,
+    legal_basis VARCHAR(100) NOT NULL,
+    reason      VARCHAR(300) NOT NULL,
+    suggestion  VARCHAR(300),
+    enabled     BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at  DATETIME(6)  NOT NULL,
+    updated_at  DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_rules_code UNIQUE (rule_code),
+    CONSTRAINT fk_rules_category FOREIGN KEY (category_id) REFERENCES categories (id)
+);</code></pre></figure>
+<p>種子規則依認定準則第 4、5 條整理（節錄前幾條與白名單）：</p>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V7__seed_food_rules.sql（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 食品品類的第一批規則（依認定準則第 4、5 條與衛福部 Q&amp;A 例句整理，POC 節錄）。
+-- 規則是資料：新增或修改規則請新增 migration，或從後台維護，不要改 Java 程式。
+-- 注意：檢核結果僅供風險提示，不構成法律意見。
+-- suggestion 若寫成「改為「詞句」」的格式，前端會提供「採用建議」直接替換；其他寫法前端提供「複製建議」。
+-- pattern 不要使用反斜線：MySQL 字串裡的反斜線會被當成跳脫字元。
+INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-001', 'REGEX', '(降低|降|控制|穩定|調節)(血壓|血糖|血脂|膽固醇|尿酸)', 'HIGH', '準則第 5 條第 1 款', '宣稱改善特定生理指標，涉及預防或改善疾病，屬醫療效能', '改為描述風味或食用情境，例如「清爽好入口，適合日常搭配」', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)),
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-002', 'REGEX', '(治療|治癒|根治|醫治|療效|藥效)', 'HIGH', '準則第 5 條第 1 款', '使用治療、療效等字眼，屬宣稱醫療效能', '刪除療效用語，改為描述產品特色', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)),
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-003', 'REGEX', '(預防|改善|減輕|緩解|消除|遠離)(便秘|失眠|糖尿病|高血壓|癌症|感冒|過敏|關節炎|痛風|腹瀉|頭痛|三高|疾病)', 'HIGH', '準則第 5 條第 1 款', '宣稱預防、改善或減輕疾病，屬醫療效能', '改為描述口感或飲用情境，例如「清爽順口，適合飯後來一杯」', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)),
+-- ……（完整內容見 repo）
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-ALW-001', 'KEYWORD', '幫助消化', 'ALLOW', '準則附件一', '通常可使用之詞句', NULL, TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)),</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>規則是資料：新增規則不用改 Java 程式。</li><li><code>ALLOW</code> 是白名單（認定準則附件的可用詞句），命中時抵銷其他規則。</li><li>pattern 不要用反斜線，MySQL 字串會把它當跳脫字元；用 <code>[.]</code> 代替 <code>\.</code>。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="table"> 我完成這個步驟了</label></section><section class="step" id="enums"><div class="step-head"><span class="step-no">步驟 2</span><h2>Entity 與列舉</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/RiskLevel.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+/**
+ * 風險等級（SPEC 第 5.2 節）。priority 越大越嚴重，合併重疊結果時保留較嚴重的一筆。
+ * ALLOW 是白名單，不會出現在檢核結果裡。
+ */
+public enum RiskLevel {
+    HIGH(3), MEDIUM(2), HINT(1), ALLOW(0);
+
+    private final int priority;
+
+    RiskLevel(int priority) {
+        this.priority = priority;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/MatchType.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+/** 規則比對方式：KEYWORD 子字串比對、REGEX 正規表示式 */
+public enum MatchType {
+    KEYWORD, REGEX
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/Detector.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+/** 檢核結果的來源：RULE 規則比對層、LLM 語意判斷層 */
+public enum Detector {
+    RULE, LLM
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/ComplianceRule.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.common.entity.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** 法規規則（對應資料表 compliance_rules） */
+@Entity
+@Table(name = "compliance_rules")
+public class ComplianceRule extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    @Column(name = "rule_code", nullable = false, unique = true, length = 30)
+    private String ruleCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "match_type", nullable = false, length = 20)
+    private MatchType matchType;
+
+    @Column(nullable = false, length = 200)
+    private String pattern;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "risk_level", nullable = false, length = 10)
+    private RiskLevel riskLevel;
+
+    @Column(name = "legal_basis", nullable = false, length = 100)
+    private String legalBasis;
+
+    @Column(nullable = false, length = 300)
+    private String reason;
+
+    @Column(length = 300)
+    private String suggestion;
+
+    @Column(nullable = false)
+    private boolean enabled;
+
+    protected ComplianceRule() {
+    }
+
+    public ComplianceRule(Category category, String ruleCode) {
+        this.category = category;
+        this.ruleCode = ruleCode;
+    }
+
+    /** 修改規則內容（後台維護、CSV 匯入共用） */
+    public void update(Category category, MatchType matchType, String pattern, RiskLevel riskLevel,
+            String legalBasis, String reason, String suggestion, boolean enabled) {
+        this.category = category;
+        this.matchType = matchType;
+        this.pattern = pattern;
+        this.riskLevel = riskLevel;
+        this.legalBasis = legalBasis;
+        this.reason = reason;
+        this.suggestion = suggestion;
+        this.enabled = enabled;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public String getRuleCode() {
+        return ruleCode;
+    }
+
+    public MatchType getMatchType() {
+        return matchType;
+    }
+
+    public String getPattern() {
+        return pattern;
+    }
+
+    public RiskLevel getRiskLevel() {
+        return riskLevel;
+    }
+
+    public String getLegalBasis() {
+        return legalBasis;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public String getSuggestion() {
+        return suggestion;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/repository/ComplianceRuleRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+
+public interface ComplianceRuleRepository extends JpaRepository&lt;ComplianceRule, Long&gt; {
+
+    /** 檢核時用：某品類所有啟用中的規則 */
+    List&lt;ComplianceRule&gt; findByCategoryIdAndEnabledTrue(Long categoryId);
+
+    /** 後台列表用：某品類的所有規則（含停用） */
+    List&lt;ComplianceRule&gt; findByCategoryIdOrderByRuleCodeAsc(Long categoryId);
+
+    List&lt;ComplianceRule&gt; findAllByOrderByRuleCodeAsc();
+
+    Optional&lt;ComplianceRule&gt; findByRuleCode(String ruleCode);
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>RiskLevel</code> 有 priority，合併重疊時比較誰比較嚴重。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="enums"> 我完成這個步驟了</label></section><section class="step" id="normalize"><div class="step-head"><span class="step-no">步驟 3</span><h2>正規化與位置對照表</h2></div>
+<p>使用者可能寫「１００％」或在詞中間多打空白。比對前先正規化，但<strong>位置必須換回原文</strong>，前端標色才不會錯位。</p>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/engine/NormalizedText.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.engine;
+
+/**
+ * 正規化後的文字，以及「正規化後位置 → 原文位置」的對照表。
+ *
+ * @param text       正規化後的文字（規則比對用）
+ * @param toOriginal toOriginal[i] = 正規化後第 i 個字元在原文中的位置
+ */
+public record NormalizedText(String text, int[] toOriginal) {
+
+    /** 正規化後的起點 → 原文起點 */
+    public int originalStart(int normalizedStart) {
+        return toOriginal[normalizedStart];
+    }
+
+    /** 正規化後的終點（不含）→ 原文終點（不含）：取最後一個字元的原文位置再加 1 */
+    public int originalEnd(int normalizedEnd) {
+        return toOriginal[normalizedEnd - 1] + 1;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/engine/TextNormalizer.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.engine;
+
+/**
+ * 文字正規化：全形英數符號轉半形、連續空白合併成一個。
+ * 同時記錄每個字元在原文的位置，檢核結果才能換算回使用者看到的原文。
+ *
+ * 位置一律是 Java String 的 index（UTF-16），和前端 JavaScript 相同。
+ * emoji 在 UTF-16 佔 2 個位置，這裡一個一個 char 複製，所以對照表不會錯位。
+ */
+public class TextNormalizer {
+
+    /** 全形「！」到「～」的範圍，減掉這個差值就是對應的半形字元 */
+    private static final char FULLWIDTH_START = '！';
+    private static final char FULLWIDTH_END = '～';
+    private static final int FULLWIDTH_OFFSET = 0xFEE0;
+    private static final char FULLWIDTH_SPACE = '　';
+
+    public NormalizedText normalize(String original) {
+        StringBuilder text = new StringBuilder(original.length());
+        int[] toOriginal = new int[original.length()];
+        int length = 0;
+        boolean lastWasSpace = false;
+
+        for (int i = 0; i &lt; original.length(); i++) {
+            char c = original.charAt(i);
+
+            if (c == ' ' || c == '\t' || c == FULLWIDTH_SPACE) {
+                // 連續空白只保留第一個；換行 \n 不算空白，保留下來區分標題、賣點、描述
+                if (lastWasSpace) {
+                    continue;
+                }
+                c = ' ';
+                lastWasSpace = true;
+            } else {
+                lastWasSpace = false;
+                if (c &gt;= FULLWIDTH_START &amp;&amp; c &lt;= FULLWIDTH_END) {
+                    c = (char) (c - FULLWIDTH_OFFSET);
+                }
+            }
+
+            text.append(c);
+            toOriginal[length] = i;
+            length++;
+        }
+
+        int[] map = new int[length];
+        System.arraycopy(toOriginal, 0, map, 0, length);
+        return new NormalizedText(text.toString(), map);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>位置一律是 Java <code>String</code> 的 index（UTF-16），和前端 JavaScript 相同。emoji 佔 2 個位置。</li><li><code>toOriginal[i]</code> 記錄正規化後第 i 個字在原文的位置。</li><li>換行不合併，因為它分隔標題、賣點與描述。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="normalize"> 我完成這個步驟了</label></section><section class="step" id="engine"><div class="step-head"><span class="step-no">步驟 4</span><h2>檢核引擎</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/engine/Detection.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.engine;
+
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/**
+ * 一筆偵測結果。start、end 是「原文」中的位置（end 不含），matchedText 是原文片段。
+ *
+ * @param ruleId 規則層的規則 id；語意判斷層為 null
+ */
+public record Detection(
+        Long ruleId,
+        Detector detector,
+        String matchedText,
+        int start,
+        int end,
+        RiskLevel riskLevel,
+        String legalBasis,
+        String reason,
+        String suggestion) {
+
+    public int length() {
+        return end - start;
+    }
+
+    /** 兩個範圍是否有重疊 */
+    public boolean overlaps(Detection other) {
+        return start &lt; other.end &amp;&amp; other.start &lt; end;
+    }
+
+    /** 這個範圍是否完整包住另一個範圍 */
+    public boolean covers(Detection other) {
+        return start &lt;= other.start &amp;&amp; other.end &lt;= end;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/engine/ComplianceEngine.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.engine;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.MatchType;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/**
+ * 檢核引擎（SPEC 第 5.1 節）。
+ *
+ * 這個類別不連資料庫、不呼叫 LLM：規則由呼叫端查好傳進來，語意判斷層的結果也由呼叫端傳進來。
+ * 所以可以用單元測試完整驗證所有邏輯。
+ *
+ * 規則層比對的是「正規化後的文字」，命中後立刻用對照表換回原文位置；
+ * 語意判斷層本來就是用原文找位置。之後的合併與白名單都在原文位置上進行。
+ */
+@Component
+public class ComplianceEngine {
+
+    private static final Logger log = LoggerFactory.getLogger(ComplianceEngine.class);
+
+    private final TextNormalizer normalizer = new TextNormalizer();
+
+    /**
+     * @param fullText           檢核全文（原文）
+     * @param rules              該品類啟用中的規則（含 ALLOW 白名單）
+     * @param semanticDetections 語意判斷層的結果（沒有就傳空清單）
+     * @return 最終結果，依出現位置排序，彼此不重疊
+     */
+    public List&lt;Detection&gt; check(String fullText, List&lt;ComplianceRule&gt; rules, List&lt;Detection&gt; semanticDetections) {
+        List&lt;Detection&gt; ruleHits = matchRules(fullText, rules);
+
+        List&lt;Detection&gt; allowHits = ruleHits.stream().filter(d -&gt; d.riskLevel() == RiskLevel.ALLOW).toList();
+        List&lt;Detection&gt; candidates = new ArrayList&lt;&gt;();
+        ruleHits.stream().filter(d -&gt; d.riskLevel() != RiskLevel.ALLOW).forEach(candidates::add);
+        candidates.addAll(semanticDetections);
+
+        List&lt;Detection&gt; merged = merge(candidates);
+        return removeWhitelisted(merged, allowHits);
+    }
+
+    /** 規則比對層：回傳所有命中（含 ALLOW），位置已換算成原文位置 */
+    public List&lt;Detection&gt; matchRules(String fullText, List&lt;ComplianceRule&gt; rules) {
+        NormalizedText normalized = normalizer.normalize(fullText);
+        List&lt;Detection&gt; hits = new ArrayList&lt;&gt;();
+        for (ComplianceRule rule : rules) {
+            Pattern pattern = toPattern(rule);
+            if (pattern == null) {
+                continue;
+            }
+            Matcher matcher = pattern.matcher(normalized.text());
+            while (matcher.find()) {
+                if (matcher.end() == matcher.start()) {
+                    continue; // 忽略長度為 0 的命中（寫壞的 regex）
+                }
+                int start = normalized.originalStart(matcher.start());
+                int end = normalized.originalEnd(matcher.end());
+                hits.add(new Detection(rule.getId(), Detector.RULE, fullText.substring(start, end), start, end,
+                        rule.getRiskLevel(), rule.getLegalBasis(), rule.getReason(), rule.getSuggestion()));
+            }
+        }
+        return hits;
+    }
+
+    /** KEYWORD 轉成「完全照字面比對」的 Pattern；REGEX 直接編譯。寫錯的 regex 記 log 後略過 */
+    private Pattern toPattern(ComplianceRule rule) {
+        try {
+            if (rule.getMatchType() == MatchType.KEYWORD) {
+                return Pattern.compile(Pattern.quote(rule.getPattern()));
+            }
+            return Pattern.compile(rule.getPattern());
+        } catch (PatternSyntaxException ex) {
+            log.warn("規則 {} 的 pattern 無法編譯，已略過：{}", rule.getRuleCode(), ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 合併：範圍重疊時只保留一筆。優先順序：
+     * 風險較高 → 規則層優先於 LLM（同一範圍兩者都命中時保留規則層）→ 範圍較長 → 位置較前。
+     * 做法：依優先順序排好，一筆一筆放進結果，和已放入的有重疊就丟掉。
+     */
+    List&lt;Detection&gt; merge(List&lt;Detection&gt; candidates) {
+        List&lt;Detection&gt; sorted = new ArrayList&lt;&gt;(candidates);
+        sorted.sort(Comparator
+                .comparingInt((Detection d) -&gt; d.riskLevel().getPriority()).reversed()
+                .thenComparing(d -&gt; d.detector() == Detector.RULE ? 0 : 1)
+                .thenComparing(Comparator.comparingInt(Detection::length).reversed())
+                .thenComparingInt(Detection::start));
+
+        List&lt;Detection&gt; accepted = new ArrayList&lt;&gt;();
+        for (Detection candidate : sorted) {
+            boolean overlapsAccepted = accepted.stream().anyMatch(candidate::overlaps);
+            if (!overlapsAccepted) {
+                accepted.add(candidate);
+            }
+        }
+        accepted.sort(Comparator.comparingInt(Detection::start));
+        return accepted;
+    }
+
+    /** 白名單排除：被 ALLOW 命中「完整覆蓋」的結果移除 */
+    List&lt;Detection&gt; removeWhitelisted(List&lt;Detection&gt; detections, List&lt;Detection&gt; allowHits) {
+        return detections.stream()
+                .filter(d -&gt; allowHits.stream().noneMatch(allow -&gt; allow.covers(d)))
+                .toList();
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>引擎不連資料庫、不呼叫 LLM，規則與語意判斷結果都由呼叫端傳入，所以能用單元測試完整驗證。</li><li>KEYWORD 用 <code>Pattern.quote</code> 照字面比對，<code>No.1</code> 的點不會被當成任意字元。</li><li>合併的做法：依「風險高 → 規則層優先 → 範圍長」排序，一筆一筆放入，和已放入的重疊就丟掉。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="engine"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 5</span><h2>單元測試</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/compliance/TextNormalizerTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.example.copycompliance.compliance.engine.NormalizedText;
+import com.example.copycompliance.compliance.engine.TextNormalizer;
+
+class TextNormalizerTest {
+
+    private final TextNormalizer normalizer = new TextNormalizer();
+
+    @Test
+    @DisplayName("全形英數與符號轉成半形，長度不變")
+    void fullwidthToHalfwidth() {
+        NormalizedText result = normalizer.normalize("ＡＢＣ１２３％");
+
+        assertThat(result.text()).isEqualTo("ABC123%");
+        assertThat(result.toOriginal()).containsExactly(0, 1, 2, 3, 4, 5, 6);
+    }
+
+    @Test
+    @DisplayName("連續空白（含全形空白、Tab）合併成一個，對照表指回原文")
+    void collapseWhitespace() {
+        NormalizedText result = normalizer.normalize("好喝　 \t降血壓");
+
+        assertThat(result.text()).isEqualTo("好喝 降血壓");
+        // 「降」在正規化後是第 3 個字元，在原文是第 5 個
+        assertThat(result.originalStart(3)).isEqualTo(5);
+        assertThat(result.originalEnd(6)).isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("換行不合併，用來分隔標題、賣點與描述")
+    void keepNewlines() {
+        assertThat(normalizer.normalize("標題\n\n描述").text()).isEqualTo("標題\n\n描述");
+    }
+
+    @Test
+    @DisplayName("emoji 佔兩個 UTF-16 位置，對照表不會錯位")
+    void emoji() {
+        NormalizedText result = normalizer.normalize("😀降血壓");
+
+        assertThat(result.text()).isEqualTo("😀降血壓");
+        assertThat(result.originalStart(2)).isEqualTo(2);
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/compliance/ComplianceEngineTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.example.copycompliance.compliance.engine.ComplianceEngine;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.MatchType;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/**
+ * 檢核引擎單元測試。規則在測試裡建立，不連資料庫。
+ * 涵蓋 CLAUDE.md 要求的情境：規則命中、白名單排除、位置換算（全形字與 emoji）、多條規則重疊。
+ */
+class ComplianceEngineTest {
+
+    private final ComplianceEngine engine = new ComplianceEngine();
+
+    private static ComplianceRule rule(String code, MatchType type, String pattern, RiskLevel level) {
+        ComplianceRule rule = new ComplianceRule(null, code);
+        rule.update(null, type, pattern, level, "測試條文", "測試理由", "測試建議", true);
+        return rule;
+    }
+
+    private static final ComplianceRule HIGH_BLOOD_PRESSURE =
+            rule("T-HIGH", MatchType.REGEX, "(降低|降)(血壓|血糖)", RiskLevel.HIGH);
+    private static final ComplianceRule MEDIUM_HELP =
+            rule("T-MED", MatchType.REGEX, "(幫助|促進)(消化|入睡)", RiskLevel.MEDIUM);
+    private static final ComplianceRule HINT_PERCENT =
+            rule("T-HINT", MatchType.REGEX, "100 ?%", RiskLevel.HINT);
+    private static final ComplianceRule ALLOW_DIGEST =
+            rule("T-ALLOW", MatchType.KEYWORD, "幫助消化", RiskLevel.ALLOW);
+
+    private List&lt;Detection&gt; check(String text, ComplianceRule... rules) {
+        return engine.check(text, List.of(rules), List.of());
+    }
+
+    @Test
+    @DisplayName("規則命中：回傳原文片段與位置")
+    void ruleHit() {
+        List&lt;Detection&gt; result = check("每天一杯，幫你降血壓", HIGH_BLOOD_PRESSURE);
+
+        assertThat(result).hasSize(1);
+        Detection d = result.get(0);
+        assertThat(d.matchedText()).isEqualTo("降血壓");
+        assertThat(d.start()).isEqualTo(7);
+        assertThat(d.end()).isEqualTo(10);
+        assertThat(d.riskLevel()).isEqualTo(RiskLevel.HIGH);
+        assertThat(d.detector()).isEqualTo(Detector.RULE);
+    }
+
+    @Test
+    @DisplayName("同一條規則命中多次，每次都要回報")
+    void multipleOccurrences() {
+        assertThat(check("降血壓又降血糖", HIGH_BLOOD_PRESSURE)).extracting(Detection::matchedText)
+                .containsExactly("降血壓", "降血糖");
+    }
+
+    @Test
+    @DisplayName("白名單：被 ALLOW 完整覆蓋的命中會被移除")
+    void whitelist() {
+        assertThat(check("飯後一杯幫助消化", MEDIUM_HELP, ALLOW_DIGEST)).isEmpty();
+        assertThat(check("睡前一杯幫助入睡", MEDIUM_HELP, ALLOW_DIGEST)).extracting(Detection::matchedText)
+                .containsExactly("幫助入睡");
+    }
+
+    @Test
+    @DisplayName("位置換算：全形字比對成功，位置與片段都指向原文")
+    void fullwidthPosition() {
+        List&lt;Detection&gt; result = check("品質１００％保證", HINT_PERCENT);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).matchedText()).isEqualTo("１００％");
+        assertThat(result.get(0).start()).isEqualTo(2);
+        assertThat(result.get(0).end()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("位置換算：emoji 與連續空白都不會造成錯位")
+    void emojiAndSpaces() {
+        String text = "😀好喝   降血壓";
+        List&lt;Detection&gt; result = check(text, HIGH_BLOOD_PRESSURE);
+
+        Detection d = result.get(0);
+        assertThat(text.substring(d.start(), d.end())).isEqualTo("降血壓");
+        assertThat(d.start()).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("多條規則重疊：保留風險較高的一筆")
+    void overlapKeepsHigherRisk() {
+        ComplianceRule mediumBlood = rule("T-MED2", MatchType.KEYWORD, "血壓", RiskLevel.MEDIUM);
+
+        List&lt;Detection&gt; result = check("幫你降血壓", mediumBlood, HIGH_BLOOD_PRESSURE);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).riskLevel()).isEqualTo(RiskLevel.HIGH);
+        assertThat(result.get(0).matchedText()).isEqualTo("降血壓");
+    }
+
+    @Test
+    @DisplayName("規則層與 LLM 命中同一範圍時保留規則層；不重疊的 LLM 結果保留")
+    void mergeWithSemantic() {
+        String text = "幫你降血壓，喝完整個人都輕盈了";
+        Detection llmSame = new Detection(null, Detector.LLM, "降血壓", 2, 5, RiskLevel.HIGH, "AI", "AI", "AI");
+        Detection llmOther = new Detection(null, Detector.LLM, "整個人都輕盈了", 8, 15, RiskLevel.MEDIUM, "AI", "AI", "AI");
+
+        List&lt;Detection&gt; result = engine.check(text, List.of(HIGH_BLOOD_PRESSURE), List.of(llmSame, llmOther));
+
+        assertThat(result).extracting(Detection::detector).containsExactly(Detector.RULE, Detector.LLM);
+        assertThat(result.get(1).matchedText()).isEqualTo("整個人都輕盈了");
+    }
+
+    @Test
+    @DisplayName("寫壞的 regex 會被略過，不會讓整個檢核失敗")
+    void brokenRegexIsSkipped() {
+        ComplianceRule broken = rule("T-BAD", MatchType.REGEX, "(降血壓", RiskLevel.HIGH);
+
+        assertThat(check("降血壓", broken, HIGH_BLOOD_PRESSURE)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("KEYWORD 照字面比對，不會被當成 regex")
+    void keywordIsLiteral() {
+        ComplianceRule keyword = rule("T-KW", MatchType.KEYWORD, "No.1", RiskLevel.HINT);
+
+        assertThat(check("銷售No.1", keyword)).hasSize(1);
+        assertThat(check("銷售No11", keyword)).isEmpty();
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>CLAUDE.md 要求的情境都要有：規則命中、白名單排除、位置換算（全形字與 emoji）、多條規則重疊。</li><li>測試裡自己建立規則，不需要資料庫，跑起來很快。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test --tests '*Compliance*' --tests '*TextNormalizer*'</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>13 個測試通過。</p></div><div class="box warn"><span class="label">注意</span><p>測試失敗時不要放寬檢核邏輯或刪測試（CLAUDE.md 的規定），先找出程式和預期哪裡不同。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 6</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/compliance-engine
+git add .
+git commit -m "feat: 法規規則庫與檢核引擎"
+git push -u origin feature/compliance-engine</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch08-frontend-product-form.html"><small>上一章・前端</small>第 8 章 商品表單</a><a class="next" href="ch10-frontend-highlighted-text.html"><small>下一章・前端</small>第 10 章 風險標色元件</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

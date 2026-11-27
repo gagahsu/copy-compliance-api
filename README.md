@@ -66,6 +66,7 @@ docker run -d --name cc-mysql -p 3306:3306 \
 | `LLM_BASE_URL` | OpenAI 相容 API 位址 | — |
 | `LLM_API_KEY` | LLM API key | — |
 | `LLM_MODEL` | 模型名稱 | — |
+| `SEMANTIC_CHECK_ENABLED` | 是否啟用 LLM 語意判斷層，沒有 LLM 時設 `false` | `true` |
 
 ### 4. 啟動
 
@@ -76,7 +77,7 @@ docker run -d --name cc-mysql -p 3306:3306 \
 - API：<http://localhost:8080/api/v1>
 - Swagger UI：<http://localhost:8080/swagger-ui.html>
 
-首次啟動會載入種子資料：預設帳號（BUYER / REVIEWER / ADMIN 各一）、食品品類、第一批食品法規規則與一份文案模板。
+首次啟動會由 Flyway 載入種子資料：預設帳號（buyer@example.com／buyer123、reviewer@example.com／reviewer123、admin@example.com／admin123）、食品品類、第一批食品法規規則與一份文案模板。
 
 ### 5. 測試
 
@@ -84,7 +85,7 @@ docker run -d --name cc-mysql -p 3306:3306 \
 ./gradlew test
 ```
 
-單元測試一律 mock LLM，不會呼叫外部服務。
+單元測試一律 mock LLM，不會呼叫外部服務；測試使用記憶體資料庫 H2，不需要啟動 MySQL。驗收測試集在 `src/test/resources/acceptance/`。
 
 ## 專案結構
 
@@ -106,6 +107,7 @@ src/main/java/.../copycompliance/
 
 - [docs/SPEC.md](docs/SPEC.md)：後端規格書（資料模型、API、檢核引擎、狀態機）
 - [docs/tutorial/index.html](docs/tutorial/index.html)：前後端交錯的逐步教學（課程首頁與路線圖，用瀏覽器開啟）
+- [docs/SPEC-NOTES.md](docs/SPEC-NOTES.md)：實作時對規格的補充與待確認事項
 - [CLAUDE.md](CLAUDE.md)：給 Claude Code 的專案開發指引
 
 ## 免責聲明
