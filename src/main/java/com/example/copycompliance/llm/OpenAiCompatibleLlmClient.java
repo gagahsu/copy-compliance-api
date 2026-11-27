@@ -3,6 +3,8 @@ package com.example.copycompliance.llm;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  */
 @Component
 public class OpenAiCompatibleLlmClient implements LlmClient {
+
+    private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleLlmClient.class);
 
     private final RestClient restClient;
     private final LlmProperties properties;
@@ -47,8 +51,11 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
                     .header("Authorization", "Bearer " + properties.apiKey())
                     .body(body)
                     .retrieve()
-                    .onStatus(status -> status.value() == HttpStatus.TOO_MANY_REQUESTS.value(), (req, res) -> {
-                        throw new LlmRateLimitedException("AI 服務忙碌中，請稍後再試");
+                    // 429 速率限制、402 額度不足（例如帳號未開通付費或免費方案）→ 503 LLM_RATE_LIMITED
+                    .onStatus(status -> status.value() == HttpStatus.TOO_MANY_REQUESTS.value()
+                            || status.value() == HttpStatus.PAYMENT_REQUIRED.value(), (req, res) -> {
+                        log.warn("LLM 服務回應 {}：額度或速率限制", res.getStatusCode().value());
+                        throw new LlmRateLimitedException("AI 服務忙碌中或額度不足，請稍後再試");
                     })
                     .body(ChatResponse.class);
             if (response == null || response.choices() == null || response.choices().isEmpty()
@@ -57,7 +64,8 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
             }
             return response.choices().get(0).message().content();
         } catch (RestClientException ex) {
-            // 連線失敗、逾時、4xx/5xx（429 以外）
+            // 連線失敗、逾時、其他 4xx/5xx。詳細原因只寫 log，不回給前端
+            log.warn("LLM 服務呼叫失敗：{}", ex.getMessage());
             throw new LlmBadResponseException("AI 服務呼叫失敗：" + ex.getClass().getSimpleName());
         }
     }

@@ -45,4 +45,14 @@ class OpenAiCompatibleLlmClientTest {
         assertThatThrownBy(() -> client.chat("s", "u", LlmOptions.forCheck()))
                 .isInstanceOf(LlmRateLimitedException.class);
     }
+
+    @Test
+    @DisplayName("HTTP 402（帳號額度不足）也轉成 LlmRateLimitedException")
+    void paymentRequired() {
+        server.expect(requestTo("https://llm.example.com/v1/chat/completions"))
+                .andRespond(withStatus(HttpStatus.PAYMENT_REQUIRED));
+
+        assertThatThrownBy(() -> client.chat("s", "u", LlmOptions.forCheck()))
+                .isInstanceOf(LlmRateLimitedException.class);
+    }
 }

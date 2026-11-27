@@ -25,7 +25,7 @@ app:
     # token 有效時間（分鐘），8 小時大約是一個工作天
     expiration-minutes: 480
   llm:
-    # OpenAI 相容 API，例如 https://openrouter.ai/api/v1 或 https://api.groq.com/openai/v1
+    # OpenAI 相容 API，本專案使用 Mistral：https://api.mistral.ai/v1
     base-url: ${LLM_BASE_URL:}
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
