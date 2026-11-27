@@ -321,7 +321,7 @@ app:
     # token 有效時間（分鐘），8 小時大約是一個工作天
     expiration-minutes: 480
   llm:
-    # OpenAI 相容 API，本專案使用 Mistral：https://api.mistral.ai/v1
+    # OpenAI 相容 API，本專案使用 Groq：https://api.groq.com/openai/v1
     base-url: ${LLM_BASE_URL:}
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
@@ -340,13 +340,14 @@ DB_PASSWORD=root
 # 預設帳號（密碼）：buyer@example.com（buyer123）、reviewer@example.com（reviewer123）、admin@example.com（admin123）
 JWT_SECRET=please-change-me-to-a-long-random-string
 
-# LLM（OpenAI 相容 API）。本專案使用 Mistral：
-# LLM_BASE_URL=https://api.mistral.ai/v1、LLM_MODEL=mistral-small-latest，API key 到 console.mistral.ai 申請
+# LLM（OpenAI 相容 API）。本專案使用 Groq（有免費方案）：
+# LLM_BASE_URL=https://api.groq.com/openai/v1、LLM_MODEL=openai/gpt-oss-120b，API key 到 console.groq.com 申請
+# 可用的模型依帳號而定：curl https://api.groq.com/openai/v1/models -H "Authorization: Bearer &lt;key&gt;"
 LLM_BASE_URL=
 LLM_API_KEY=
 LLM_MODEL=
 # 沒有 LLM 可用時設為 false：檢核只用規則比對層（生成文案仍需要 LLM）
-SEMANTIC_CHECK_ENABLED=true</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Spring Boot 4 把 <code>RestClient</code> 拆到 <code>spring-boot-starter-restclient</code>，要另外加。</li><li>本專案使用 Mistral：到 console.mistral.ai 申請 API key，並在 Billing 開通方案（免費的 Experiment 方案需手機驗證，沒開通會收到 HTTP 402）。<code>LLM_BASE_URL=https://api.mistral.ai/v1</code>、<code>LLM_MODEL=mistral-small-latest</code>；換服務只改這三個變數。</li><li>沒有 LLM 時把 <code>SEMANTIC_CHECK_ENABLED</code> 設成 false，檢核仍可用規則層運作。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="client"><div class="step-head"><span class="step-no">步驟 2</span><h2>LlmClient 介面與實作</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmClient.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
+SEMANTIC_CHECK_ENABLED=true</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Spring Boot 4 把 <code>RestClient</code> 拆到 <code>spring-boot-starter-restclient</code>，要另外加。</li><li>本專案使用 Groq 的免費方案：到 console.groq.com 申請 API key，<code>LLM_BASE_URL=https://api.groq.com/openai/v1</code>、<code>LLM_MODEL=openai/gpt-oss-120b</code>（可用模型依帳號而定，用 <code>/models</code> 查詢）；換服務只改這三個變數。</li><li>沒有 LLM 時把 <code>SEMANTIC_CHECK_ENABLED</code> 設成 false，檢核仍可用規則層運作。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="client"><div class="step-head"><span class="step-no">步驟 2</span><h2>LlmClient 介面與實作</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmClient.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
 
 /**
  * 所有 LLM 呼叫的唯一入口（SPEC 第 5.3 節）。
@@ -506,7 +507,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Message(String content) {
     }
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Service 只依賴介面，測試時用 Mockito 換成假的，不會呼叫真實 LLM。</li><li>HTTP 429（速率限制）與 402（額度不足、帳號未開通方案）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。</li><li>逾時 30 秒寫在 <code>LlmConfig</code>；把 RestClient 的建立放在設定類別，測試才能換成假伺服器。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="client"> 我完成這個步驟了</label></section><section class="step" id="json"><div class="step-head"><span class="step-no">步驟 3</span><h2>JSON 解析、驗證與重試</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmJsonCaller.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Service 只依賴介面，測試時用 Mockito 換成假的，不會呼叫真實 LLM。</li><li>HTTP 429（速率限制，免費方案連續生成時很常遇到）與 402（額度不足）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。</li><li>逾時 30 秒寫在 <code>LlmConfig</code>；把 RestClient 的建立放在設定類別，測試才能換成假伺服器。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="client"> 我完成這個步驟了</label></section><section class="step" id="json"><div class="step-head"><span class="step-no">步驟 3</span><h2>JSON 解析、驗證與重試</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmJsonCaller.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
 
 import java.util.function.Predicate;
 

@@ -230,6 +230,7 @@ git push -u origin feature/compliance-engine""")),
 S11 = Snap(API, "feat: LlmClient 與文案模板")
 # LLM client 在第 11 章之後修正了 402 的處理，教材直接用修正後的版本
 S11b = Snap(API, "fix: LLM 額度不足（402）改回傳 LLM_RATE_LIMITED")
+S11c = Snap(API, "chore: LLM 設定範例改為 Groq")
 CH11_GOAL = """<p class="lead">接上免費 LLM：所有模型呼叫都經過 <code>LlmClient</code> 介面，輸出一律是 JSON 並驗證；再加上文案模板，使用者不用寫提示詞就能生成文案。</p>
 <div class="flow">
   <div class="node"><b>商品資料＋模板</b><span>TemplateRenderer</span></div><div class="arrow">→</div>
@@ -241,16 +242,16 @@ CH11_GOAL = """<p class="lead">接上免費 LLM：所有模型呼叫都經過 <c
 
 CH11 = [
     ("config", "設定與套件", S11.add("build.gradle", "groovy", "在 dependencies 加入") +
-     S11b.f("src/main/resources/application.yml", "yaml", "修改後全文") + S11b.f(".env.example", "ini") + points(
+     S11c.f("src/main/resources/application.yml", "yaml", "修改後全文") + S11c.f(".env.example", "ini") + points(
         "Spring Boot 4 把 <code>RestClient</code> 拆到 <code>spring-boot-starter-restclient</code>，要另外加。",
-        "本專案使用 Mistral：到 console.mistral.ai 申請 API key，並在 Billing 開通方案（免費的 Experiment 方案需手機驗證，沒開通會收到 HTTP 402）。<code>LLM_BASE_URL=https://api.mistral.ai/v1</code>、<code>LLM_MODEL=mistral-small-latest</code>；換服務只改這三個變數。",
+        "本專案使用 Groq 的免費方案：到 console.groq.com 申請 API key，<code>LLM_BASE_URL=https://api.groq.com/openai/v1</code>、<code>LLM_MODEL=openai/gpt-oss-120b</code>（可用模型依帳號而定，用 <code>/models</code> 查詢）；換服務只改這三個變數。",
         "沒有 LLM 時把 <code>SEMANTIC_CHECK_ENABLED</code> 設成 false，檢核仍可用規則層運作。")),
 
     ("client", "LlmClient 介面與實作", S11.f(f"{J}/llm/LlmClient.java", "java") + S11.f(f"{J}/llm/LlmOptions.java", "java") +
      S11.f(f"{J}/llm/LlmProperties.java", "java") + S11.f(f"{J}/llm/LlmConfig.java", "java") +
      S11b.f(f"{J}/llm/OpenAiCompatibleLlmClient.java", "java") + points(
         "Service 只依賴介面，測試時用 Mockito 換成假的，不會呼叫真實 LLM。",
-        "HTTP 429（速率限制）與 402（額度不足、帳號未開通方案）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。",
+        "HTTP 429（速率限制，免費方案連續生成時很常遇到）與 402（額度不足）轉成 <code>LlmRateLimitedException</code>，前端提示稍後再試。",
         "逾時 30 秒寫在 <code>LlmConfig</code>；把 RestClient 的建立放在設定類別，測試才能換成假伺服器。")),
 
     ("json", "JSON 解析、驗證與重試", S11.f(f"{J}/llm/LlmJsonCaller.java", "java") + S11.f(f"{J}/copy/dto/GeneratedCopy.java", "java") + points(
