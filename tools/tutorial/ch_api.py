@@ -426,6 +426,7 @@ git push -u origin feature/admin""")),
 
 # ───────────────────────── 第 19 章 驗收測試集與 Demo ─────────────────────────
 S19 = Snap(API, "test: 驗收測試集與抓取率報告")
+S19b = Snap(API, "fix: 依認定準則原文修正食品規則與法規摘要")
 _cases = S19.text("src/test/resources/acceptance/cases.json")
 CH19_GOAL = """<p class="lead">用 30 篇測試集計算高風險抓取率與誤報數，確認達到 SPEC 第 10 節的驗收標準，並準備 Demo 流程。</p>
 <div class="table-wrap"><table>
@@ -462,6 +463,10 @@ C07 -    [HINT:最佳]
      check("<p>抓取率 15 / 15、誤報 0 篇。</p>")),
 
     ("improve", "抓不到或誤報時怎麼辦", """
+<p>實例：對照認定準則原文後，發現「幫助入睡」「退火」等附件一可用詞句被誤判，部分條文款次也寫錯。V7 已經執行過不能改，所以新增一支 migration 修正：</p>
+""" + code("\n".join(S19b.text(f"{M}/V11__correct_food_rules.sql").splitlines()[:30]) + "\n-- ……（完整內容見 repo）", "sql",
+           path=f"{M}/V11__correct_food_rules.sql（節錄）") + S19b.f(f"{T}/acceptance/FoodRulesTest.java", "java") + """
+<p>規則上線前要請懂法規的人審過，清單整理在 <code>docs/RULE-REVIEW.md</code>。一般做法：</p>
 <ol class="plain">
 <li>抓不到：新增或調整規則（後台或 CSV），不要改引擎程式。</li>
 <li>誤報：把可使用的詞句加進 <code>ALLOW</code> 白名單，或把規則改得更精確。</li>

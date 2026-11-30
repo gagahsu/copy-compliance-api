@@ -438,6 +438,97 @@ C07 -    [HINT:最佳]
 ……
 高風險抓取率：15 / 15
 合規文案被標為 HIGH：0 / 15 篇（上限 2 篇）</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>抓取率 15 / 15、誤報 0 篇。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="improve"><div class="step-head"><span class="step-no">步驟 3</span><h2>抓不到或誤報時怎麼辦</h2></div>
+<p>實例：對照認定準則原文後，發現「幫助入睡」「退火」等附件一可用詞句被誤判，部分條文款次也寫錯。V7 已經執行過不能改，所以新增一支 migration 修正：</p>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V11__correct_food_rules.sql（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 依認定準則原文（全國法規資料庫，113 年 5 月 8 日修正版）修正食品品類的法規摘要與規則。
+-- V7 已經執行過，依 Flyway 規則不能修改，所以用這支新的 migration 更正。
+-- 只修正條文依據、理由與白名單，沒有調整任何規則的風險等級（有疑義的列在 docs/RULE-REVIEW.md 給審閱者決定）。
+
+-- 1. 法規摘要：改為條文原意，並列出附件一詞句，讓 AI 語意判斷不會把可用詞句當成違規
+UPDATE categories SET legal_summary = '依《食品安全衛生管理法》第 28 條，食品的標示、宣傳或廣告不得有不實、誇張或易生誤解的情形，且不得宣稱醫療效能。依衛福部「食品及相關產品標示宣傳廣告涉及不實誇張易生誤解或醫療效能認定準則」（113 年 5 月 8 日修正）：第 4 條第 1 項，表述內容有下列情形之一，認定為不實、誇張或易生誤解：一、與事實不符；二、無證據，或證據不足以佐證；三、涉及維持或改變人體器官、組織、生理或外觀之功能；四、引用機關公文書字號或類似意義詞句。第 5 條，表述內容有下列情形之一，認定為涉及醫療效能：一、涉及預防、改善、減輕、診斷或治療疾病、疾病症候群或症狀；二、涉及減輕或降低導致疾病有關之體內成分；三、涉及中藥材效能。認定時依品名、文字、圖案等傳達給消費者的整體表現綜合判斷（第 3 條）。附件一所列通常得使用之詞句（及類似詞句）不認定為不實、誇張或易生誤解：幫助牙齒骨骼正常發育、幫助消化、幫助維持消化道機能、改變細菌叢生態、使排便順暢、調整體質、調節生理機能、滋補強身、增強體力、精神旺盛、養顏美容、幫助入睡、營養補給、健康維持、青春美麗、產前產後或病後之補養、促進新陳代謝、清涼解渴、生津止渴、促進食慾、開胃、退火、降火氣、使口氣芬芳、促進唾液分泌、潤喉、生津解渴。', updated_at = CURRENT_TIMESTAMP(6) WHERE code = 'FOOD';
+
+-- 2. 第 5 條：血壓屬症狀（第 1 款）；血脂、膽固醇、血糖、尿酸屬「導致疾病有關之體內成分」（第 2 款），拆成兩條規則
+UPDATE compliance_rules SET pattern = '(降低|降|控制|穩定|調節)(血脂|血糖|膽固醇|尿酸)', legal_basis = '準則第 5 條第 2 款', reason = '宣稱減輕或降低導致疾病有關之體內成分（血脂、膽固醇、血糖、尿酸），屬醫療效能', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-MED-001';
+UPDATE compliance_rules SET legal_basis = '準則第 5 條第 1 款', reason = '宣稱減輕疾病症狀，屬醫療效能', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-MED-005';
+INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-008', 'REGEX', '(降低|降|控制|穩定|調節)血壓', 'HIGH', '準則第 5 條第 1 款', '宣稱改善血壓，涉及改善疾病症狀，屬醫療效能', '改為描述風味或食用情境，例如「清爽好入口，適合日常搭配」', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6));
+
+-- 3. 第 4 條：依款次標明
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-001';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-002';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-003';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-004';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-006';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-005';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-007';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-001';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-002';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-003';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-004';
+UPDATE compliance_rules SET reason = '涉及維持或改變人體生理功能（附件一可用詞句除外），易生誤解', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-006';
+
+-- 4. 白名單：附件一全部 27 句（原本只有 7 句）
+UPDATE compliance_rules SET legal_basis = '準則第 4 條附件一', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code LIKE 'FD-ALW-%';
+INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
+-- ……（完整內容見 repo）</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/acceptance/FoodRulesTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.acceptance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.compliance.engine.ComplianceEngine;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
+
+/**
+ * 食品種子規則與認定準則原文的對照（V11 修正後）。
+ * 條文：認定準則第 5 條第 1 款（疾病、症狀）、第 2 款（導致疾病有關之體內成分）；附件一為通常得使用之詞句。
+ */
+@SpringBootTest
+class FoodRulesTest {
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private ComplianceRuleRepository ruleRepository;
+
+    private final ComplianceEngine engine = new ComplianceEngine();
+
+    private List&lt;Detection&gt; check(String text) {
+        Long foodId = categoryRepository.findByCode("FOOD").orElseThrow().getId();
+        List&lt;ComplianceRule&gt; rules = ruleRepository.findByCategoryIdAndEnabledTrue(foodId);
+        return engine.check(text, rules, List.of());
+    }
+
+    @Test
+    @DisplayName("降血脂屬第 5 條第 2 款（體內成分），降血壓屬第 1 款（症狀）")
+    void articleOfMedicalClaims() {
+        assertThat(check("幫助降血脂").get(0).legalBasis()).isEqualTo("準則第 5 條第 2 款");
+        assertThat(check("幫助降血壓").get(0).legalBasis()).isEqualTo("準則第 5 條第 1 款");
+        assertThat(check("止咳良方").get(0).legalBasis()).isEqualTo("準則第 5 條第 1 款");
+    }
+
+    @Test
+    @DisplayName("附件一的詞句（幫助入睡、退火、潤喉、清涼解渴）不會被標示")
+    void annexOnePhrasesAreAllowed() {
+        assertThat(check("睡前一杯幫助入睡")).isEmpty();
+        assertThat(check("夏天喝了退火又潤喉，清涼解渴")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("附件一以外的類似說法仍會被標示（促進睡眠）")
+    void nonAnnexPhraseIsStillFlagged() {
+        assertThat(check("促進睡眠")).isNotEmpty();
+    }
+}</code></pre></figure>
+<p>規則上線前要請懂法規的人審過，清單整理在 <code>docs/RULE-REVIEW.md</code>。一般做法：</p>
 <ol class="plain">
 <li>抓不到：新增或調整規則（後台或 CSV），不要改引擎程式。</li>
 <li>誤報：把可使用的詞句加進 <code>ALLOW</code> 白名單，或把規則改得更精確。</li>
