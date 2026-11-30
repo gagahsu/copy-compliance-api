@@ -73,4 +73,12 @@ class FoodRulesTest {
         assertThat(check("補腦又增高").get(0).legalBasis()).isEqualTo("準則第 4 條第 1 項第 3 款");
         assertThat(check("領有衛署食字第0000號").get(0).legalBasis()).isEqualTo("準則第 4 條第 1 項第 4 款");
     }
+
+    @Test
+    @DisplayName("中藥材詞不誤判常見字組合：溫和胃、強心針不標示，單獨的和胃、強心仍標示")
+    void herbalSubstringFalsePositives() {
+        assertThat(check("口感溫和胃不刺激")).isEmpty();
+        assertThat(check("像打了一劑強心針")).isEmpty();
+        assertThat(check("和胃又強心")).hasSize(2);
+    }
 }
