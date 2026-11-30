@@ -107,6 +107,7 @@ src/main/java/.../copycompliance/
 
 - [docs/SPEC.md](docs/SPEC.md)：後端規格書（資料模型、API、檢核引擎、狀態機）
 - [docs/tutorial/index.html](docs/tutorial/index.html)：前後端交錯的逐步教學（課程首頁與路線圖，用瀏覽器開啟）
+- [docs/RULE-REVIEW.md](docs/RULE-REVIEW.md)：食品法規規則審閱清單（給法規審閱者）
 - [docs/SPEC-NOTES.md](docs/SPEC-NOTES.md)：規格 v0.1 → v0.2 的變更紀錄
 - [CLAUDE.md](CLAUDE.md)：給 Claude Code 的專案開發指引
 
