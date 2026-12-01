@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 5 章 登入頁、Token 與攔截器</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page front" data-progress-key="cc-tut-ch05"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 5 章</div><div class="chapter">登入頁、Token 與攔截器</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#models"><span class="n"><span>1</span></span><span>API 型別</span></a></li><li><a href="#auth"><span class="n"><span>2</span></span><span>AuthApiService 與 AuthService</span></a></li><li><a href="#interceptors"><span class="n"><span>3</span></span><span>HTTP 攔截器</span></a></li><li><a href="#config"><span class="n"><span>4</span></span><span>註冊攔截器</span></a></li><li><a href="#login"><span class="n"><span>5</span></span><span>登入頁</span></a></li><li><a href="#routes"><span class="n"><span>6</span></span><span>加上登入路由</span></a></li><li><a href="#test"><span class="n"><span>7</span></span><span>測試</span></a></li><li><a href="#run"><span class="n"><span>8</span></span><span>試試看</span></a></li><li><a href="#commit"><span class="n"><span>9</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side front">前端</span>　第 5 章</div><h1>登入頁、Token 與攔截器</h1><p class="lead">做出登入頁：登入後把 token 存在 <code>sessionStorage</code>，之後每個 API 請求自動帶上 token；錯誤由攔截器統一顯示中文訊息。</p>
+<figure class="shot"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAKwBEwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD6pooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiioppth2r1oAloqn5jn+I0eY/wDeNOwFyiqfmP8A3jR5j/3jRYC5RVPzH/vGjzH/ALxosBcoqn5j/wB40eY/940WAuUVT8x/7xo8x/7xosBcoqn5j/3jR5j/AN40WAuUVT8x/wC8aPMf+8aLAXKKp+Y/940eY/8AeNFgLlFU/Mf+8aPMf+8aLAXKKp+Y/wDeNHmP/eNFgLlFU/Mf+8aPMf8AvGiwFyiqfmP/AHjR5j/3jRYC5RVPzH/vGjzH/vGiwFyiqfmP/eNHmP8A3jRYC5RVPzH/ALxo8x/7xosBcoqn5j/3jR5j/wB40WAuUVT8x/7xo8x/7xosBcoqn5j/AN40eY/940WAuUVT8x/7xo8x/wC8aLAXKKp+Y/8AeNHmP/eNFgLlFU/Mf+8ack7qeTke9FgLVFIrBlBHQ0tIAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKpOcyMfertUn++31NNAJRRXlHxF8caro+vXOjWOqajpeqXSwJo8MttC9rfMxCuwkIyoQklwxBAGR1oA9Xoryfxl468QeHPGNlZwanDe6VdqktpDY2yz3V9cIArWYIO2MOcSGRug3Afdr1O0klltoZZ4PImdFaSHeH8tiOV3Dg4PGe9AEtFecP4suPBvxO03wnqWtzaraeIY5p7UXEQEthIGJVC6gBom+ZVB+YFQMkGu71d7uPTp5LG4sredF3iW8RmiQDliwVlOMZ7igC5RXies/EPXNR1u10WHxx4S02KRFvoNWsoJpI5Gjcb7eRTKQAynPJ+YZxgitbwZ8SNd8YECPXPBds811LDaW7wXHnXUaEgSBDMCu4KzBTk4waAPVqTNcX8TdZvNJHhyG11s6HDqGrC1ubz938kXkyvjLjaPmVea5vxFrtzoltY3WmfE9tWuH1KytzZlrR/NjkuERxhBu+6x6dKAPWaKyfEPiOLw88Qk0vWr5ZiwB06wkudmP72wHGe1edH4pOviFPE1kviW68IS2kqX0c2i3AS0eLOJomCeoZXDHjGe2KAPW6K5rRfHdn4hhklsdK1+KEWpukuLvTJYYpVxkBCw+YkEEAckV5N4h+IPifVdK0XRZ9T1Sw1PV5kFytj4du4pbNEG+R4mK5k2kIMAHIbnAoA9+oryOx+KF/qb2Umi6vNrUJv47a52+GbuJVTeFl/e7SAyjP412dzrGo3vjKKz0HVdLuoLAiHWdLm+SaBXG5J0cAkkdNpG088gigDqaK8x8SfEya08aeGbS307xXFaPNdrdwDR5v9KCw/JtG3LgN83y9uTxXbR+JFuNEOqxaVrWNxQWslm0Vz1xny3wcd8+lAGxRXj+k/EvX5vAHhW+aO+F9qF0ltdXc+nNcGVWErboo4+XI2AHArqPA/izVdZ1/XNN1B3khsLe1mjeXS5bGUmTzNwMcnJA8sYOOefSgDuKK858OfEa1vfG/iu2ur6/TTbSO1eH7VaSRRWmIWeUuzINmcA/MeeMVneHPiw8mpjV9b1LT4fDmtTNFp0e9BLpwU4jafByFmGTkgbDtBxu4APV6K89+KXxCfwvYRwWVtra3Ut3ZLHdWtg80EqvOgaNZACpZk3Db1JIx1qHxt4/1WFdDt9E0jXrO/1K9j+xpNBbgXYXLSQyRSTLIg2AksQuCF55oA9IorJ0LXZ9bEjvot/p0S/ckuJraRZDkggGGWTkY5zitagAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKALNsf3ZHoalqG1+4frU1IAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKpP99vqau1Sf77fU00AleQ+P8AwvdaJcWev6hq15qz3V/9kubiW1tnFnayBhHDBFKpjUtL5IZsbm7kdK9ermfFHgS28XQXdpqGsa0tjdqEltIJo1iwMdMxlgcgHOc5oA88j8MR33ifS/Dl3ZXq2d/HPNeRXlhYWsojjUGOSJ7ZFkVllKcg8Zr1iyhj8O6GiX2qz3MVlCTLfX8gLlVGS8jAAcDqcdq5+P4aW8ertrC+JPEv9oNbLaG4NzEW8kMWCDMXA3HJx1PXNS674ATxLLpttq+sX97otmmZtNl27b+UNlXndQC6j+5gKTjPpQBwN9pV/wCK9E8S/EmC2mNy72t1oMDoRKLOzkEqsB1DTHzGx6Mtek6tq1lrvgO/1TTp0ns7zS55oZEOQyNCxH+FdAAAAAAAOAAOBXJaR8OLHQv7bttO1C/g0nVopF/svcrW9pJIGEkkIIyud2duducnHPAB5jot9qekeIvC0+o6noUaHwykmmrdiVIbaP8AdI+Qv35XzyTwAuB1JpfB8Ugn8K3EV3E+mN4su4rO0i3PHa7Le5VvLkY7jGx+YKfu5IBx09m0fw3p2j2mnQpbxTz6fZJYR3csamUxKB8uccAlQSBxmsy48BWk/iTTNWju5Lay02SW6i0u3hjjha6kVladmA3FiHbjOM80Achr95rHiSw8X6hcHQZbbwrfXP2K1vNL+0ZaKAMHLGQDcQ7DO3gGi305fEfiWw0u00zwxYRjRLLWTI+jpKwnaTjaQybQpUEV0N18KNJvV8Q+dqWtqddnmnlEGozwRxGRAhAjRwjYx/Epz0ORVhvhrpkusW+py3+rK1vpkOmJHa3strlI2JDFoXUknPQ8DtQBP8PNf1DxJ4da91RrdruK+u7VnhjKKwineMNtJOCQueteZeK5xZa5q/wnt7u2WHxVeJcxSiVQbCCZi11C4zwzbGMY6t5vtXeD4Ym28PQaDpfivxBpVql1cXMslpKonnErlyplYMwwSfmHzHvmrun/AAs8H6d4duPD6aLBPZXbb7lrkmWa4k/56PIfmLg9GyMdsUAdIVTTrIiC3kdLeLCQxDLkKvCL74AA96+cvibrOo3GnJqvxC0q9RrUSf2fa2enfZWlfG7YZ/OeUJgfN5YHua9p0PwPdaCt5bQ+LfENzYzW7QW9veSpM1mx6OkpXeSvYMSPrWX/AMKb0VdD1e0N7qF7q+q2cllLrepS/arpUcYIUtgKv+yuB65oA5b4b+ILzTraxPhjT/FOoeEhG0S2NxZRSPauDjbHMHVgA2crICRj3rs/FkFrd+MvDVvaxLb6xciSSW8RB50VlEA7IT/daQxjB4zn3q5d/D6xfUU1XTr7UNF1Btn2mbTpFRb3bgfvo2BRzgY3YDc9avR+FLVPFt74nNzdPeXVklgqMw2W8SsW/d8ZBLHJJzyBQB5tqVvrN/4znvv+Env7uw8F2s0tzdwaZA8jXckfzQxoqYcrFy3HBZQOa7mwg/tXwu2oSeL76/sbmIXsF7aiO1KxBCcBo1GQepz3HtVew+EnhrTrU2sUmutAXeUxtrN0FZ3YszFVkAJJJJJHNLbfCzRbLw7ceGrS61O30W4vDcvZR3HyeWcbrcEjcIWPJGcnJ5wSKAPHNEl3fDDSsC/n1LQNRtHuNIv76SIzpNvFu0DKpKCQSqQcY+Vh2r0f4XWs9tqHinxBcWkNrbmT+zvskF5LeSGSzeVZGDSIpIbPyqB2966O48CHUPFEGrX+qyy6dYvFLY6VFBHFFFJGuFeRwN0m0liqkhVz0NM074cWWm+IxrEeqanJFHd3N/Dp7snkQ3E4PmOMKHPViAWIGeKAPHvDngfxBr+p+PNWuNQmtdavbWC9fT7or9mV5l82JZAwIDQiNMH1yDxWnLFruo21nd2l/p5svEzSwaOH8kvJvZWAlPl5dfKSYEf7QzXqeqeArfU7nW5hqV7bDXPsyXqxYBaGJSpjVuq7wcFuuM4xWRd/BPwvdSuUN9awRKzWFvbTFI9LmZgzTW4/gclV4+6ACMfMaAOM+NlnF4jay8J6aZbHSdAksZrtrU7PKlmnjht4kPYqjSSe3y1B4qnubfUYini+dfEWj6etjretxhPsGk2+cuw3pk3MoC4jU5LYzgAA+v8AiXwyviPRU0yS7khYT2tw1wI1Z3MMqScjgfMUwfTPFZ1x8OrDVPE8mu63dTapHHN51lp0qKtpaPtAMhjHEsnX53yR0HSgCv8ACGKeLwRZ/wDEug03TnJfTLVDulW0PKPM2SGlfl2I/vYPNdpXP+EvBtr4MF9baZdXA0u4m86309yDFYk/fWI9QjHnb0HaugoAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigCxa/cP1qaobX7h+tTUgCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqk/32+pq7VJ/vt9TTQCUUhIAJPAHNZcOt3F1Gs1po17PA4ykpkij3jsQGcHB7ZFAGrRWZ/amof9AC8/8AAm3/APi6P7U1D/oAXn/gTb//ABdMDTorM/tTUP8AoAXn/gTb/wDxdH9qah/0ALz/AMCbf/4ugDTorM/tTUP+gBef+BNv/wDF0f2pqH/QAvP/AAJt/wD4ugDTorM/tTUP+gBef+BNv/8AF0f2pqH/AEALz/wJt/8A4ugDTorM/tTUP+gBef8AgTb/APxdH9qah/0ALz/wJt//AIugDTorM/tTUP8AoAXn/gTb/wDxdH9qah/0ALz/AMCbf/4ugDTorM/tTUP+gBef+BNv/wDF0f2pqH/QAvP/AAJt/wD4ugDTorM/tTUP+gBef+BNv/8AF0f2pqH/AEALz/wJt/8A4ugDTorM/tTUP+gBef8AgTb/APxdH9qah/0ALz/wJt//AIugDTorM/tTUP8AoAXn/gTb/wDxdH9qah/0ALz/AMCbf/4ugDTorM/tTUP+gBef+BNv/wDF0f2pqH/QAvP/AAJt/wD4ugDTorM/tTUP+gBef+BNv/8AF0f2pqH/AEALz/wJt/8A4ugDTorM/tTUP+gBef8AgTb/APxdH9qah/0ALz/wJt//AIugDTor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AOM0AaVFZv2nW/8AoFWH/gwb/wCM0fadb/6BVh/4MG/+M0AaVFZv2nW/+gVYf+DBv/jNH2nW/wDoFWH/AIMG/wDjNAGlRWb9p1v/AKBVh/4MG/8AjNH2nW/+gVYf+DBv/jNAGlRWb9p1v/oFWH/gwb/4zR9p1v8A6BVh/wCDBv8A4zQBpUVm/adb/wCgVYf+DBv/AIzR9p1v/oFWH/gwb/4zQBpUVm/adb/6BVh/4MG/+M0fadb/AOgVYf8Agwb/AOM0AaVFZv2nW/8AoFWH/gwb/wCM0fadb/6BVh/4MG/+M0AaVFZv2nW/+gVYf+DBv/jNH2nW/wDoFWH/AIMG/wDjNAGlRWb9p1v/AKBVh/4MG/8AjNH2nW/+gVYf+DBv/jNAGlRWb9p1v/oFWH/gwb/4zR9p1v8A6BVh/wCDBv8A4zQBpUVm/adb/wCgVYf+DBv/AIzR9p1v/oFWH/gwb/4zQBpUVm/adb/6BVh/4MG/+M0fadb/AOgVYf8Agwb/AOM0AJF/yM1z/wBeEP8A6NlrTrOsLW7+3XF/erBHJJGkKRQuXCqpZsliBkksewrRoAsWv3D9amqG1+4frU1SAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFUn++31NXapP8Afb6mmgEooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigCxa/cP1qaobX7h+tTUgCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKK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O5/595/+/bf4UfY7n/n3n/79t/hRdByvsQ0VN9juf+fef/v23+FH2O5/595/+/bf4UXQcr7ENFWoNK1C6kEdvY3UrscBUhYkn8q9N8BfArVtWuYrzxJC+m6epDGBuJ5v9nH8A9SefaufEYulQjzVJWN6GFq1pcsInbfs9eH5dM8LXWqzoVbUpgYge8SDAP4ktXqtR29vDaQR29vEkUMShERBhVUDAAHpUlfnuLxDxFaVV9T7nDUFRpRproWLX7h+tTVDa/cP1qauY3CiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqix/eOO4ar1U722mLefbbTIBhkY4Dj69j70ANoqob6ROJNOvgf8AZjDD8waP7QP/AD4aj/4D/wD16YFsEjoSPoaXe399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAub2/vv8A99Gje399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAub2/vv8A99Gje399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAub2/vv8A99Gje399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAub2/vv8A99Gje399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAub2/vv8A99Gje399/wDvo1T/ALQP/PhqP/gP/wDXo/tA/wDPhqP/AID/AP16ALm9v77/APfRo3t/ff8A76NU/wC0D/z4aj/4D/8A16P7QP8Az4aj/wCA/wD9egC5vb++/wD30aN7f33/AO+jVP8AtA/8+Go/+A//ANej+0D/AM+Go/8AgP8A/XoAubmP8TfmaSqn9oH/AJ8NR/8AAf8A+vR/aB/58NR/8B//AK9AFuiqn9oH/nw1H/vx/wDXp8Zu7whUt5LaM/eklwGx7D19zQBoWh3RE+rGpqbHGsSKijCqMCnUgCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKMCiigAwKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z" alt="登入頁（/login）" width="1100" height="688"><figcaption>登入頁（/login）</figcaption></figure>
+<div class="meta"><span><b>預計時間</b> 2 小時</span><span><b>先完成</b> 後端第 4 章</span><span><b>對應 SPEC</b> 前端 4.1、第 7 節</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#models">API 型別</a></li><li><a href="#auth">AuthApiService 與 AuthService</a></li><li><a href="#interceptors">HTTP 攔截器</a></li><li><a href="#config">註冊攔截器</a></li><li><a href="#login">登入頁</a></li><li><a href="#routes">加上登入路由</a></li><li><a href="#test">測試</a></li><li><a href="#run">試試看</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="models"><div class="step-head"><span class="step-no">步驟 1</span><h2>API 型別</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/api/models.ts（在最後加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">
+/** 角色（後端 SPEC 第 2 節） */
+export type Role = 'BUYER' | 'REVIEWER' | 'ADMIN';
+
+/** 使用者（GET /auth/me） */
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+/** POST /auth/login 請求 */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/** POST /auth/login 回應 */
+export interface LoginResponse {
+  token: string;
+  user: User;
+}
+
+/** 後端統一的錯誤格式（後端 SPEC 7.1） */
+export interface ErrorResponse {
+  code: string;
+  message: string;
+  details: Record&lt;string, string&gt;;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>Role</code> 用字串聯集型別 <code>'BUYER' | 'REVIEWER' | 'ADMIN'</code>，打錯字 TypeScript 會提醒。</li><li><code>ErrorResponse</code> 對應後端第 3 章的統一錯誤格式。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="models"> 我完成這個步驟了</label></section><section class="step" id="auth"><div class="step-head"><span class="step-no">步驟 2</span><h2>AuthApiService 與 AuthService</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/api/auth-api.service.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API_BASE_URL } from './api.config';
+import { LoginRequest, LoginResponse, User } from './models';
+
+/** 登入相關 API。只負責發請求，登入狀態由 AuthService 管理 */
+@Injectable({ providedIn: 'root' })
+export class AuthApiService {
+  private readonly http = inject(HttpClient);
+
+  login(request: LoginRequest): Observable&lt;LoginResponse&gt; {
+    return this.http.post&lt;LoginResponse&gt;(`${API_BASE_URL}/auth/login`, request);
+  }
+
+  me(): Observable&lt;User&gt; {
+    return this.http.get&lt;User&gt;(`${API_BASE_URL}/auth/me`);
+  }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/auth/auth.service.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+
+import { AuthApiService } from '../api/auth-api.service';
+import { User } from '../api/models';
+
+const TOKEN_KEY = 'cc_token';
+
+/**
+ * 登入狀態：token 存在 sessionStorage（關掉分頁就登出），目前使用者存在 signal。
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly authApi = inject(AuthApiService);
+
+  /** 目前登入的使用者；null 代表還沒登入或還沒載入 */
+  readonly user = signal&lt;User | null&gt;(null);
+  readonly isLoggedIn = computed(() =&gt; this.user() !== null);
+
+  token(): string | null {
+    return sessionStorage.getItem(TOKEN_KEY);
+  }
+
+  /** 登入：存 token，再呼叫 /auth/me 取得使用者與角色（前端 SPEC 4.1） */
+  login(email: string, password: string): Observable&lt;User&gt; {
+    return this.authApi.login({ email, password }).pipe(
+      tap((response) =&gt; sessionStorage.setItem(TOKEN_KEY, response.token)),
+      switchMap(() =&gt; this.authApi.me()),
+      tap((user) =&gt; this.user.set(user)),
+    );
+  }
+
+  /**
+   * 確保已載入使用者：已經有就直接回傳；有 token 就呼叫 /auth/me；都沒有回傳 null。
+   * 重新整理頁面後 signal 會清空，但 sessionStorage 的 token 還在，所以需要這個方法。
+   */
+  ensureUser(): Observable&lt;User | null&gt; {
+    const current = this.user();
+    if (current) {
+      return of(current);
+    }
+    if (!this.token()) {
+      return of(null);
+    }
+    return this.authApi.me().pipe(
+      tap((user) =&gt; this.user.set(user)),
+      catchError(() =&gt; {
+        this.clearSession();
+        return of(null);
+      }),
+      map((user) =&gt; user),
+    );
+  }
+
+  /** 清除登入狀態（登出、token 過期時使用） */
+  clearSession(): void {
+    sessionStorage.removeItem(TOKEN_KEY);
+    this.user.set(null);
+  }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>HTTP 放在 <code>core/api</code>（AuthApiService），登入狀態放在 <code>core/auth</code>（AuthService），各做一件事。</li><li>token 存 <code>sessionStorage</code>：關掉分頁就登出；重新整理頁面時用 <code>ensureUser()</code> 重新取得使用者。</li><li><code>switchMap</code>：等登入完成，再接著呼叫 <code>/auth/me</code>。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="auth"> 我完成這個步驟了</label></section><section class="step" id="interceptors"><div class="step-head"><span class="step-no">步驟 3</span><h2>HTTP 攔截器</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/auth/auth.interceptor.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+
+import { AuthService } from './auth.service';
+
+/** 呼叫後端 API 時自動加上 Authorization: Bearer token */
+export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {
+  const token = inject(AuthService).token();
+  if (token &amp;&amp; req.url.startsWith('/api/')) {
+    req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+  }
+  return next(req);
+};</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/notify/notification.service.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Injectable, inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+/** 畫面下方的提示訊息 */
+@Injectable({ providedIn: 'root' })
+export class NotificationService {
+  private readonly snackBar = inject(MatSnackBar);
+
+  info(message: string): void {
+    this.snackBar.open(message, '關閉', { duration: 3000 });
+  }
+
+  error(message: string): void {
+    this.snackBar.open(message, '關閉', { duration: 6000, panelClass: 'cc-snack-error' });
+  }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/http/error-messages.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpErrorResponse } from '@angular/common/http';
+
+import { ErrorResponse } from '../api/models';
+
+/** 依後端的錯誤 code 顯示中文訊息（前端 SPEC 第 7 節） */
+const MESSAGES: Record&lt;string, string&gt; = {
+  FORBIDDEN: '無權限執行這個操作',
+  HIGH_RISK_EXISTS: '仍有高風險詞句，需修改後才能送審',
+  LLM_BAD_RESPONSE: 'AI 回應異常，請再試一次',
+  LLM_RATE_LIMITED: 'AI 服務忙碌中，請稍後再試',
+};
+
+/** 從 HttpErrorResponse 取出後端的錯誤內容；不是後端格式時回傳 null */
+export function toErrorResponse(error: HttpErrorResponse): ErrorResponse | null {
+  const body = error.error;
+  if (body &amp;&amp; typeof body === 'object' &amp;&amp; 'code' in body) {
+    return body as ErrorResponse;
+  }
+  return null;
+}
+
+/** 給使用者看的訊息 */
+export function errorMessage(error: HttpErrorResponse): string {
+  if (error.status === 0) {
+    return '無法連線到伺服器，請確認後端是否已啟動';
+  }
+  const body = toErrorResponse(error);
+  if (!body) {
+    return '系統發生錯誤，請稍後再試';
+  }
+  return MESSAGES[body.code] ?? body.message;
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/http/error.interceptor.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+
+import { AuthService } from '../auth/auth.service';
+import { NotificationService } from '../notify/notification.service';
+import { errorMessage } from './error-messages';
+
+/**
+ * 統一處理 API 錯誤：
+ * - 401：清除登入狀態，導回登入頁（登入 API 本身的 401 交給登入頁顯示）
+ * - 其他：顯示中文提示
+ * 處理完仍把錯誤往下丟，讓元件可以做自己的事（例如把欄位錯誤顯示在表單上）。
+ */
+export const errorInterceptor: HttpInterceptorFn = (req, next) =&gt; {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const notify = inject(NotificationService);
+
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) =&gt; {
+      const isLoginRequest = req.url.endsWith('/auth/login');
+      if (error.status === 401 &amp;&amp; !isLoginRequest) {
+        auth.clearSession();
+        router.navigate(['/login']);
+      } else if (!isLoginRequest) {
+        notify.error(errorMessage(error));
+      }
+      return throwError(() =&gt; error);
+    }),
+  );
+};</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>攔截器就像每個請求都要經過的關卡：一個負責加 token，一個負責處理錯誤。</li><li>401 時清除登入狀態並導回登入頁；登入 API 本身的 401 交給登入頁顯示「帳號或密碼錯誤」。</li><li>處理完仍把錯誤丟回去，元件才能做自己的事（例如顯示表單欄位錯誤）。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="interceptors"> 我完成這個步驟了</label></section><section class="step" id="config"><div class="step-head"><span class="step-no">步驟 4</span><h2>註冊攔截器</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.config.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+
+import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { errorInterceptor } from './core/http/error.interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    // withComponentInputBinding：網址參數（例如 :id）可以直接用 input() 取得
+    provideRouter(routes, withComponentInputBinding()),
+    // 攔截器依序執行：先加 token，再處理錯誤
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideAnimationsAsync(),
+  ],
+};</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/styles.scss（在最後加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">
+/* 錯誤提示訊息的底色（NotificationService.error） */
+.cc-snack-error {
+  --mat-snack-bar-container-color: #8c1d18;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>withComponentInputBinding()</code>：網址參數（例如 <code>:id</code>）可以直接用 <code>input()</code> 取得，之後章節會用到。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="config"> 我完成這個步驟了</label></section><section class="step" id="login"><div class="step-head"><span class="step-no">步驟 5</span><h2>登入頁</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/auth/login/login.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { Router } from '@angular/router';
+
+import { AuthService } from '../../../core/auth/auth.service';
+
+/** 登入頁（/login） */
+@Component({
+  selector: 'cc-login',
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.scss',
+})
+export class LoginComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly form = inject(FormBuilder).nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+  });
+  readonly submitting = signal(false);
+  readonly errorMessage = signal&lt;string | null&gt;(null);
+
+  submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    const { email, password } = this.form.getRawValue();
+    this.auth.login(email, password).subscribe({
+      next: () =&gt; this.router.navigateByUrl('/'),
+      error: () =&gt; {
+        // 不說明是帳號還是密碼錯（前端 SPEC 4.1）
+        this.errorMessage.set('帳號或密碼錯誤');
+        this.submitting.set(false);
+      },
+    });
+  }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/auth/login/login.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;mat-card class="login-card"&gt;
+  &lt;mat-card-header&gt;
+    &lt;mat-card-title&gt;登入商品文案法規檢核&lt;/mat-card-title&gt;
+  &lt;/mat-card-header&gt;
+  &lt;mat-card-content&gt;
+    &lt;form [formGroup]="form" (ngSubmit)="submit()"&gt;
+      &lt;mat-form-field appearance="outline"&gt;
+        &lt;mat-label&gt;Email&lt;/mat-label&gt;
+        &lt;input matInput id="email" formControlName="email" type="email" autocomplete="username" /&gt;
+        @if (form.controls.email.hasError('required')) {
+          &lt;mat-error&gt;請輸入 email&lt;/mat-error&gt;
+        } @else if (form.controls.email.hasError('email')) {
+          &lt;mat-error&gt;email 格式不正確&lt;/mat-error&gt;
+        }
+      &lt;/mat-form-field&gt;
+
+      &lt;mat-form-field appearance="outline"&gt;
+        &lt;mat-label&gt;密碼&lt;/mat-label&gt;
+        &lt;input matInput id="password" formControlName="password" type="password" autocomplete="current-password" /&gt;
+        @if (form.controls.password.hasError('required')) {
+          &lt;mat-error&gt;請輸入密碼&lt;/mat-error&gt;
+        }
+      &lt;/mat-form-field&gt;
+
+      @if (errorMessage()) {
+        &lt;p class="error" role="alert"&gt;{{ errorMessage() }}&lt;/p&gt;
+      }
+
+      &lt;button mat-flat-button type="submit" [disabled]="submitting()"&gt;
+        {{ submitting() ? '登入中…' : '登入' }}
+      &lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/mat-card-content&gt;
+&lt;/mat-card&gt;</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/auth/login/login.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.login-card {
+  max-width: 400px;
+  margin: 48px auto;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.error {
+  color: #b3261e;
+  margin: 0;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Reactive Forms：欄位與驗證規則寫在 TypeScript，樣板用 <code>formControlName</code> 綁定。</li><li><code>nonNullable</code> 讓欄位的值不會是 null，型別比較好處理。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="login"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 6</span><h2>加上登入路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () =&gt; import('./features/auth/login/login.component').then((m) =&gt; m.LoginComponent),
+    title: '登入',
+  },
+  {
+    path: 'admin/categories',
+    // 延遲載入：使用者進到這個網址時才下載這個頁面的程式
+    loadComponent: () =&gt;
+      import('./features/admin/category-list/category-list.component').then(
+        (m) =&gt; m.CategoryListComponent,
+      ),
+    title: '品類維護',
+  },
+  // 暫時把首頁導到品類頁；做完登入功能後，改成依角色導向
+  { path: '', redirectTo: 'admin/categories', pathMatch: 'full' },
+];</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 7</span><h2>測試</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/auth/auth.service.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+
+import { AuthService } from './auth.service';
+
+describe('AuthService', () =&gt; {
+  let service: AuthService;
+  let http: HttpTestingController;
+
+  beforeEach(() =&gt; {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() =&gt; http.verify());
+
+  it('登入後把 token 存進 sessionStorage，並用 /auth/me 取得使用者', () =&gt; {
+    service.login('b@example.com', 'buyer123').subscribe();
+
+    http.expectOne('/api/v1/auth/login').flush({ token: 'abc', user: { id: 1 } });
+    expect(sessionStorage.getItem('cc_token')).toBe('abc');
+    http.expectOne('/api/v1/auth/me').flush({ id: 1, name: '採購', email: 'b@example.com', role: 'BUYER' });
+
+    expect(service.user()?.role).toBe('BUYER');
+    expect(service.isLoggedIn()).toBeTrue();
+  });
+
+  it('沒有 token 時 ensureUser 回傳 null，不發請求', () =&gt; {
+    let result: unknown = 'not-called';
+    service.ensureUser().subscribe((user) =&gt; (result = user));
+    expect(result).toBeNull();
+  });
+
+  it('token 失效時 ensureUser 清除登入狀態', () =&gt; {
+    sessionStorage.setItem('cc_token', 'expired');
+    let result: unknown = 'not-called';
+    service.ensureUser().subscribe((user) =&gt; (result = user));
+
+    http.expectOne('/api/v1/auth/me').flush({ code: 'UNAUTHORIZED' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(result).toBeNull();
+    expect(sessionStorage.getItem('cc_token')).toBeNull();
+  });
+});</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/http/error.interceptor.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+
+import { authInterceptor } from '../auth/auth.interceptor';
+import { NotificationService } from '../notify/notification.service';
+import { errorInterceptor } from './error.interceptor';
+
+describe('authInterceptor 與 errorInterceptor', () =&gt; {
+  let http: HttpClient;
+  let controller: HttpTestingController;
+  let notify: jasmine.SpyObj&lt;NotificationService&gt;;
+
+  beforeEach(() =&gt; {
+    sessionStorage.clear();
+    notify = jasmine.createSpyObj&lt;NotificationService&gt;('NotificationService', ['error', 'info']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: NotificationService, useValue: notify },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  it('有 token 時自動加上 Authorization header', () =&gt; {
+    sessionStorage.setItem('cc_token', 'abc');
+    http.get('/api/v1/categories').subscribe();
+
+    const req = controller.expectOne('/api/v1/categories');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer abc');
+  });
+
+  it('401 時清除 token 並導向登入頁', () =&gt; {
+    sessionStorage.setItem('cc_token', 'abc');
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+
+    http.get('/api/v1/categories').subscribe({ error: () =&gt; undefined });
+    controller.expectOne('/api/v1/categories').flush({ code: 'UNAUTHORIZED' }, { status: 401, statusText: '' });
+
+    expect(sessionStorage.getItem('cc_token')).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('依錯誤 code 顯示中文訊息', () =&gt; {
+    http.post('/api/v1/copies/1/submit', {}).subscribe({ error: () =&gt; undefined });
+    controller
+      .expectOne('/api/v1/copies/1/submit')
+      .flush({ code: 'HIGH_RISK_EXISTS', message: 'x', details: {} }, { status: 422, statusText: '' });
+
+    expect(notify.error).toHaveBeenCalledWith('仍有高風險詞句，需修改後才能送審');
+  });
+});</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/auth/login/login.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+
+import { AuthService } from '../../../core/auth/auth.service';
+import { LoginComponent } from './login.component';
+
+describe('LoginComponent', () =&gt; {
+  let fixture: ComponentFixture&lt;LoginComponent&gt;;
+  let authSpy: jasmine.SpyObj&lt;AuthService&gt;;
+
+  beforeEach(async () =&gt; {
+    authSpy = jasmine.createSpyObj&lt;AuthService&gt;('AuthService', ['login']);
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authSpy }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+  });
+
+  it('欄位沒填時不送出', () =&gt; {
+    fixture.componentInstance.submit();
+    expect(authSpy.login).not.toHaveBeenCalled();
+  });
+
+  it('登入成功後導向首頁', () =&gt; {
+    authSpy.login.and.returnValue(of({ id: 1, name: '採購', email: 'b@example.com', role: 'BUYER' }));
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigateByUrl');
+
+    fixture.componentInstance.form.setValue({ email: 'b@example.com', password: 'x' });
+    fixture.componentInstance.submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  it('登入失敗顯示「帳號或密碼錯誤」', () =&gt; {
+    authSpy.login.and.returnValue(throwError(() =&gt; new Error('401')));
+
+    fixture.componentInstance.form.setValue({ email: 'b@example.com', password: 'wrong' });
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('帳號或密碼錯誤');
+  });
+});</code></pre></figure><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">npm test -- --watch=false</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>全部通過。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 8</span><h2>試試看</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">npm start</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>打開 <a href="http://localhost:4200/login" target="_blank" rel="noopener">http://localhost:4200/login</a>，用 <code>buyer@example.com</code>／<code>buyer123</code> 登入後會到品類頁。F12 → Network 可以看到請求帶著 <code>Authorization: Bearer …</code>。</p>
+<p>輸入錯誤密碼會看到「帳號或密碼錯誤」。</p></div><details class="trouble"><summary>登入後品類頁顯示錯誤</summary><div><p>後端還在第 1 章的版本（沒有登入 API），請先完成後端第 4 章並重新啟動後端。</p></div></details><label class="done-toggle"><input type="checkbox" data-step="run"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 9</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/login
+git add .
+git commit -m "feat: 登入頁、Token 與 HTTP 攔截器"
+git push -u origin feature/login</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch04-backend-auth.html"><small>上一章・後端</small>第 4 章 登入、JWT 與角色權限</a><a class="next" href="ch06-frontend-guards.html"><small>下一章・前端</small>第 6 章 路由守衛與角色選單</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

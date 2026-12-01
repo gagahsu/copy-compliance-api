@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>全端專題教學</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+
+</head>
+<body>
+<div class="page shared"><div class="home">
+<header class="hero">
+  <div class="eyebrow">copy-compliance · 全端專題教學</div>
+  <h1>從零做出「商品文案法規檢核系統」</h1>
+  <p class="lead">用 Spring Boot 4.2 與 Angular 19，一章一章做出完整系統：採購人員填商品資料就能產生文案，系統自動標出違反《食品安全衛生管理法》的詞句、給出改寫建議，最後由主管審核。</p>
+  <div class="meta"><span><b>對象</b> 學過 Java 與 HTML 基礎、沒做過完整專案</span><span><b>章節</b> 20 章，前後端交錯</span></div>
+  <a class="cta" href="ch00-setup.html">從第 0 章開始</a>
+</header>
+
+<h2 class="section">要做出什麼</h2>
+<p class="sub">系統有三種角色，每個人登入後看到的功能不同。</p>
+<div class="roles">
+  <div><b>採購人員 BUYER</b>建立商品、生成或匯入文案、查看風險標色、採用改寫建議、送審</div>
+  <div><b>審核主管 REVIEWER</b>查看送審文案的風險說明，核准或退回並填寫理由</div>
+  <div><b>管理員 ADMIN</b>維護品類、法規規則與文案模板，新增品類不需要改程式</div>
+</div>
+<div class="arch" aria-label="系統架構">
+  <div class="node front"><b>Angular 19</b>copy-compliance-web<br>畫面與表單</div><div class="arrow">⇄</div>
+  <div class="node back"><b>Spring Boot 4.2</b>copy-compliance-api<br>API、檢核引擎</div><div class="arrow">⇄</div>
+  <div class="node"><b>MySQL 8 ＋ LLM</b>資料庫<br>免費 LLM（經 LlmClient）</div>
+</div>
+
+<h2 class="section">怎麼使用這份教學</h2>
+<div class="howto">
+  <div><b>前後端交錯</b>先做後端 API，下一章馬上做用到它的前端畫面</div>
+  <div><b>每章先看步驟清單</b>章節開頭列出目標與所有步驟，再一步步完成</div>
+  <div><b>對照檢查點</b>每步結尾告訴你應該看到什麼，卡住時展開「常見錯誤」</div>
+  <div><b>打勾記錄進度</b>進度只存在你自己的瀏覽器，首頁會顯示每章完成多少</div>
+</div>
+
+<h2 class="section">課程路線圖</h2>
+<div class="legend"><span class="side back">後端</span>copy-compliance-api<span class="side front">前端</span>copy-compliance-web<span class="side shared">共用</span>兩邊都會用到</div>
+<div class="phase"><div class="phase-head"><h3>階段 1：打地基</h3><span>建立前後端專案，讓資料從 MySQL 一路顯示到畫面</span></div><ul class="ch-list"><li><a class="ch-card" href="ch00-setup.html" data-progress-key="cc-tut-ch00" data-total="5"><span class="no">第 0 章</span><span class="side shared">共用</span><span class="t">環境準備</span><span class="d">安裝 JDK、MySQL、Node.js、Angular CLI、Eclipse 與 VS Code</span><span class="st ready">可以開始 · 5 步</span></a></li><li><a class="ch-card" href="ch01-backend-category-api.html" data-progress-key="cc-tut-ch01" data-total="14"><span class="no">第 1 章</span><span class="side back">後端</span><span class="t">專案建立與品類 API</span><span class="d">Spring Boot 專案、Flyway 建表、GET /categories、三層測試</span><span class="st ready">可以開始 · 14 步</span></a></li><li><a class="ch-card" href="ch02-frontend-category-list.html" data-progress-key="cc-tut-ch02" data-total="12"><span class="no">第 2 章</span><span class="side front">前端</span><span class="t">專案建立與品類列表頁</span><span class="d">Angular 專案、proxy、CategoryService、Material 表格</span><span class="st ready">可以開始 · 12 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 2：登入與權限</h3><span>三種角色登入後看到不同選單，API 依角色擋權限</span></div><ul class="ch-list"><li><a class="ch-card" href="ch03-backend-errors.html" data-progress-key="cc-tut-ch03" data-total="5"><span class="no">第 3 章</span><span class="side back">後端</span><span class="t">統一錯誤格式與輸入驗證</span><span class="d">GlobalExceptionHandler、Bean Validation、SPEC 的錯誤碼</span><span class="st ready">可以開始 · 5 步</span></a></li><li><a class="ch-card" href="ch04-backend-auth.html" data-progress-key="cc-tut-ch04" data-total="10"><span class="no">第 4 章</span><span class="side back">後端</span><span class="t">登入、JWT 與角色權限</span><span class="d">Spring Security、BCrypt、/auth/login 與 /auth/me</span><span class="st ready">可以開始 · 10 步</span></a></li><li><a class="ch-card" href="ch05-frontend-login.html" data-progress-key="cc-tut-ch05" data-total="9"><span class="no">第 5 章</span><span class="side front">前端</span><span class="t">登入頁、Token 與攔截器</span><span class="d">登入表單、sessionStorage、JWT 與錯誤攔截器</span><span class="st ready">可以開始 · 9 步</span></a></li><li><a class="ch-card" href="ch06-frontend-guards.html" data-progress-key="cc-tut-ch06" data-total="7"><span class="no">第 6 章</span><span class="side front">前端</span><span class="t">路由守衛與角色選單</span><span class="d">functional guard、依角色顯示選單與首頁導向</span><span class="st ready">可以開始 · 7 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 3：商品資料</h3><span>採購人員用表單建立商品，不需要寫提示詞</span></div><ul class="ch-list"><li><a class="ch-card" href="ch07-backend-products.html" data-progress-key="cc-tut-ch07" data-total="7"><span class="no">第 7 章</span><span class="side back">後端</span><span class="t">商品 CRUD 與分頁</span><span class="d">products 資料表、JSON 欄位、分頁查詢</span><span class="st ready">可以開始 · 7 步</span></a></li><li><a class="ch-card" href="ch08-frontend-product-form.html" data-progress-key="cc-tut-ch08" data-total="8"><span class="no">第 8 章</span><span class="side front">前端</span><span class="t">商品表單</span><span class="d">Reactive Forms、動態賣點列表、後端驗證錯誤對應欄位</span><span class="st ready">可以開始 · 8 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 4：法規檢核</h3><span>系統的核心：找出違規詞句並標出正確位置</span></div><ul class="ch-list"><li><a class="ch-card" href="ch09-backend-compliance-engine.html" data-progress-key="cc-tut-ch09" data-total="6"><span class="no">第 9 章</span><span class="side back">後端</span><span class="t">規則庫與檢核引擎</span><span class="d">KEYWORD／REGEX 比對、白名單、正規化與位置換算</span><span class="st ready">可以開始 · 6 步</span></a></li><li><a class="ch-card" href="ch10-frontend-highlighted-text.html" data-progress-key="cc-tut-ch10" data-total="6"><span class="no">第 10 章</span><span class="side front">前端</span><span class="t">風險標色元件</span><span class="d">cc-highlighted-text、UTF-16 位置切割、emoji 測試</span><span class="st ready">可以開始 · 6 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 5：文案生成與編輯</h3><span>用 AI 生成文案、檢核、採用改寫建議並保留每個版本</span></div><ul class="ch-list"><li><a class="ch-card" href="ch11-backend-llm.html" data-progress-key="cc-tut-ch11" data-total="7"><span class="no">第 11 章</span><span class="side back">後端</span><span class="t">LlmClient、文案生成與匯入</span><span class="d">OpenAI 相容 API、JSON 驗證與重試、模板佔位符</span><span class="st ready">可以開始 · 7 步</span></a></li><li><a class="ch-card" href="ch12-backend-copies.html" data-progress-key="cc-tut-ch12" data-total="11"><span class="no">第 12 章</span><span class="side back">後端</span><span class="t">文案版本與狀態機</span><span class="d">copy_versions 不覆寫、CopyStatus 狀態轉換</span><span class="st ready">可以開始 · 11 步</span></a></li><li><a class="ch-card" href="ch13-frontend-copy-editor.html" data-progress-key="cc-tut-ch13" data-total="9"><span class="no">第 13 章</span><span class="side front">前端</span><span class="t">新增文案與文案編輯器</span><span class="d">生成／匯入流程、標色檢視、一鍵採用建議</span><span class="st ready">可以開始 · 9 步</span></a></li><li><a class="ch-card" href="ch14-frontend-versions.html" data-progress-key="cc-tut-ch14" data-total="5"><span class="no">第 14 章</span><span class="side front">前端</span><span class="t">版本紀錄</span><span class="d">版本列表與兩版並排比較</span><span class="st ready">可以開始 · 5 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 6：審核流程</h3><span>送審、主管核准或退回、匯出定稿</span></div><ul class="ch-list"><li><a class="ch-card" href="ch15-backend-review.html" data-progress-key="cc-tut-ch15" data-total="6"><span class="no">第 15 章</span><span class="side back">後端</span><span class="t">送審、審核與匯出</span><span class="d">HIGH 不可送審、退回必填理由、txt／csv 匯出</span><span class="st ready">可以開始 · 6 步</span></a></li><li><a class="ch-card" href="ch16-frontend-review.html" data-progress-key="cc-tut-ch16" data-total="8"><span class="no">第 16 章</span><span class="side front">前端</span><span class="t">送審、匯出與審核頁</span><span class="d">送審與匯出按鈕、待審清單、退回理由對話框</span><span class="st ready">可以開始 · 8 步</span></a></li></ul></div><div class="phase"><div class="phase-head"><h3>階段 7：後台與驗收</h3><span>不改程式就能新增品類，並用測試集驗證抓取率</span></div><ul class="ch-list"><li><a class="ch-card" href="ch17-backend-admin.html" data-progress-key="cc-tut-ch17" data-total="5"><span class="no">第 17 章</span><span class="side back">後端</span><span class="t">後台維護與規則 CSV 匯入</span><span class="d">品類、規則、模板的新增與編輯</span><span class="st ready">可以開始 · 5 步</span></a></li><li><a class="ch-card" href="ch18-frontend-admin.html" data-progress-key="cc-tut-ch18" data-total="8"><span class="no">第 18 章</span><span class="side front">前端</span><span class="t">後台頁面</span><span class="d">品類、規則、模板維護頁與 CSV 上傳</span><span class="st ready">可以開始 · 8 步</span></a></li><li><a class="ch-card" href="ch19-acceptance.html" data-progress-key="cc-tut-ch19" data-total="5"><span class="no">第 19 章</span><span class="side shared">共用</span><span class="t">驗收測試集與 Demo</span><span class="d">30 篇測試集、抓取率與誤報率、Demo 流程</span><span class="st ready">可以開始 · 5 步</span></a></li></ul></div>
+<footer class="end">規格以 <code>copy-compliance-api/docs/SPEC.md</code> 為準。檢核結果僅供風險提示，不構成法律意見。</footer>
+</div></div><script>
+(function () {
+  document.querySelectorAll('[data-progress-key]').forEach(function (el) {
+    var total = Number(el.dataset.total), done = 0;
+    try {
+      var s = JSON.parse(localStorage.getItem(el.dataset.progressKey) || '{}');
+      Object.keys(s).forEach(function (k) { if (s[k]) done++; });
+    } catch (e) {}
+    var st = el.querySelector('.st');
+    if (done >= total) { st.textContent = '已完成'; }
+    else if (done > 0) { st.textContent = '進行中 ' + done + ' / ' + total; }
+  });
+})();
+</script>
+</body>
+</html>

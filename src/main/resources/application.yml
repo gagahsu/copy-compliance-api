@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: copy-compliance-api
+  config:
+    # 讀取專案根目錄的 .env（properties 格式）。檔案不存在也不會報錯。
+    import: optional:file:.env[.properties]
+  datasource:
+    # 祕密資訊一律從環境變數（或 .env）讀取，不寫死在這裡
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
+      ddl-auto: validate
+    open-in-view: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    # token 有效時間（分鐘），8 小時大約是一個工作天
+    expiration-minutes: 480
+  llm:
+    # OpenAI 相容 API，本專案使用 Groq：https://api.groq.com/openai/v1
+    base-url: ${LLM_BASE_URL:}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:}
+    timeout-seconds: 30
+  compliance:
+    # 語意判斷層（LLM）。沒有 LLM 可用時可設為 false，只用規則比對層
+    semantic-check-enabled: ${SEMANTIC_CHECK_ENABLED:true}

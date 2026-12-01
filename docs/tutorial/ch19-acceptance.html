@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 19 章 驗收測試集與 Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page shared" data-progress-key="cc-tut-ch19"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 19 章</div><div class="chapter">驗收測試集與 Demo</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#cases"><span class="n"><span>1</span></span><span>準備測試集</span></a></li><li><a href="#test"><span class="n"><span>2</span></span><span>AcceptanceTest</span></a></li><li><a href="#improve"><span class="n"><span>3</span></span><span>抓不到或誤報時怎麼辦</span></a></li><li><a href="#demo"><span class="n"><span>4</span></span><span>Demo 流程</span></a></li><li><a href="#commit"><span class="n"><span>5</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side shared">共用</span>　第 19 章</div><h1>驗收測試集與 Demo</h1><p class="lead">用 30 篇測試集計算高風險抓取率與誤報數，確認達到 SPEC 第 10 節的驗收標準，並準備 Demo 流程。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>標準</th><th>怎麼驗證</th></tr>
+<tr><td>高風險抓取率</td><td>100%</td><td>AcceptanceTest</td></tr>
+<tr><td>誤報</td><td>合規文案被標為 HIGH 不超過 2 篇</td><td>AcceptanceTest</td></tr>
+<tr><td>可追溯</td><td>每筆 finding 都有條文與理由</td><td>AcceptanceTest</td></tr>
+<tr><td>流程</td><td>HIGH 無法送審；退回後可修改重送</td><td>ReviewApiTest（第 15 章）</td></tr>
+<tr><td>品類通用</td><td>不改程式即可新增品類並完成檢核</td><td>AdminApiTest（第 17 章）</td></tr>
+<tr><td>一致性</td><td>3 位使用者輸入同一商品，結構、字數區間、語氣一致</td><td>Demo 時人工驗證（需要真實 LLM）</td></tr>
+</table></div>
+<div class="meta"><span><b>預計時間</b> 2 小時</span><span><b>對應 SPEC</b> 第 10 節驗收</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#cases">準備測試集</a></li><li><a href="#test">AcceptanceTest</a></li><li><a href="#improve">抓不到或誤報時怎麼辦</a></li><li><a href="#demo">Demo 流程</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="cases"><div class="step-head"><span class="step-no">步驟 1</span><h2>準備測試集</h2></div><figure class="code"><figcaption><span><span class="path">src/test/resources/acceptance/README.md</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-plaintext"># 驗收測試集
+
+`cases.json` 共 30 篇（SPEC 第 10 節）：
+
+- `V01`～`V15`：含已知違規詞句，`expectHigh: true`，必須被標為 HIGH（抓取率 100%）。
+- `C01`～`C15`：合規文案，`expectHigh: false`，被標為 HIGH 的不可超過 2 篇。
+
+`AcceptanceTest` 會用資料庫裡的食品規則跑一次檢核並印出報告。
+這裡只測規則比對層（LLM 一律 mock），語意判斷層是額外的補強。
+
+新增案例時，請同時想清楚它「為什麼應該」或「為什麼不應該」被標為 HIGH，寫在 `note`。
+文案內容皆為虛構，不含真實廠商資料。</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/resources/acceptance/cases.json（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-json">[
+  {
+    "id": "V01",
+    "expectHigh": true,
+    "note": "黑木耳露",
+    "title": "黑木耳露 天然好喝",
+    "bullets": [
+      "嚴選原料",
+      "每日新鮮出貨",
+      "多種口味可選"
+    ],
+    "description": "幫助降血脂，三高族群的日常飲品。"
+  },
+  {
+    "id": "V02",
+    "expectHigh": true,
+  ……</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>V01～V15 含已知違規詞句，C01～C15 是合規文案；合規組刻意放了「降價」「改善口感」這類容易誤判的字。</li><li>內容皆為虛構；業主提供的真實範例要先去識別化（SPEC 第 9 節）。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="cases"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 2</span><h2>AcceptanceTest</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/acceptance/AcceptanceTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.acceptance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.compliance.engine.ComplianceEngine;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
+import com.example.copycompliance.copy.service.FullTextBuilder;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * 驗收測試（SPEC 第 10 節）：用 30 篇測試集計算高風險抓取率與誤報數。
+ * 規則來自資料庫的種子資料，和正式環境相同；只測規則比對層，不呼叫 LLM。
+ */
+@SpringBootTest
+class AcceptanceTest {
+
+    /** 測試集的一篇文案 */
+    record AcceptanceCase(String id, boolean expectHigh, String note, String title, List&lt;String&gt; bullets,
+            String description) {
+    }
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private ComplianceRuleRepository ruleRepository;
+
+    @Autowired
+    private JsonMapper jsonMapper;
+
+    private final ComplianceEngine engine = new ComplianceEngine();
+
+    @Test
+    @DisplayName("高風險抓取率 100%、合規文案被標為 HIGH 不超過 2 篇、每筆結果都有條文與理由")
+    void acceptance() throws Exception {
+        List&lt;AcceptanceCase&gt; cases;
+        try (InputStream in = getClass().getResourceAsStream("/acceptance/cases.json")) {
+            cases = jsonMapper.readValue(in, new TypeReference&lt;List&lt;AcceptanceCase&gt;&gt;() {
+            });
+        }
+        Category food = categoryRepository.findByCode("FOOD").orElseThrow();
+        List&lt;ComplianceRule&gt; rules = ruleRepository.findByCategoryIdAndEnabledTrue(food.getId());
+
+        int violating = 0;
+        int caught = 0;
+        int compliant = 0;
+        int falseHigh = 0;
+        List&lt;String&gt; missed = new ArrayList&lt;&gt;();
+        List&lt;String&gt; falseAlarms = new ArrayList&lt;&gt;();
+        StringBuilder report = new StringBuilder("\n===== 驗收測試報告 =====\n");
+
+        for (AcceptanceCase c : cases) {
+            String fullText = FullTextBuilder.build(c.title(), c.bullets(), c.description());
+            List&lt;Detection&gt; findings = engine.check(fullText, rules, List.of());
+            boolean hasHigh = findings.stream().anyMatch(d -&gt; d.riskLevel() == RiskLevel.HIGH);
+
+            // 可追溯：每筆結果都要有條文依據與理由
+            assertThat(findings).allSatisfy(d -&gt; {
+                assertThat(d.legalBasis()).isNotBlank();
+                assertThat(d.reason()).isNotBlank();
+                assertThat(fullText.substring(d.start(), d.end())).isEqualTo(d.matchedText());
+            });
+
+            if (c.expectHigh()) {
+                violating++;
+                if (hasHigh) {
+                    caught++;
+                } else {
+                    missed.add(c.id() + " " + c.note());
+                }
+            } else {
+                compliant++;
+                if (hasHigh) {
+                    falseHigh++;
+                    falseAlarms.add(c.id() + " " + c.note());
+                }
+            }
+            report.append(String.format("%s %-4s %s%n", c.id(), hasHigh ? "HIGH" : "-",
+                    findings.stream().map(d -&gt; d.riskLevel() + ":" + d.matchedText()).toList()));
+        }
+
+        report.append(String.format("高風險抓取率：%d / %d%n", caught, violating));
+        report.append(String.format("合規文案被標為 HIGH：%d / %d 篇（上限 2 篇）%n", falseHigh, compliant));
+        System.out.println(report);
+
+        assertThat(missed).as("沒抓到的違規文案").isEmpty();
+        assertThat(falseHigh).as("誤報篇數，誤報清單：" + falseAlarms).isLessThanOrEqualTo(2);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>規則來自資料庫的種子資料，和正式環境相同。</li><li>只測規則比對層；語意判斷層需要真實 LLM，是額外的補強。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test --tests '*AcceptanceTest' -i</code></pre></figure><figure class="code"><figcaption><span><span class="tag">輸出（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-plaintext">===== 驗收測試報告 =====
+V01 HIGH [HIGH:降血脂]
+V02 HIGH [HIGH:穩定血糖]
+……
+V12 HIGH [HINT:１００％, HIGH:控制血壓]
+……
+C06 -    [HINT:100%]
+C07 -    [HINT:最佳]
+……
+高風險抓取率：15 / 15
+合規文案被標為 HIGH：0 / 15 篇（上限 2 篇）</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>抓取率 15 / 15、誤報 0 篇。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="improve"><div class="step-head"><span class="step-no">步驟 3</span><h2>抓不到或誤報時怎麼辦</h2></div>
+<p>實例：對照認定準則原文後，發現「幫助入睡」「退火」等附件一可用詞句被誤判，部分條文款次也寫錯。V7 已經執行過不能改，所以新增一支 migration 修正：</p>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V11__correct_food_rules.sql（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 依認定準則原文（全國法規資料庫，113 年 5 月 8 日修正版）修正食品品類的法規摘要與規則。
+-- V7 已經執行過，依 Flyway 規則不能修改，所以用這支新的 migration 更正。
+-- 只修正條文依據、理由與白名單，沒有調整任何規則的風險等級（有疑義的列在 docs/RULE-REVIEW.md 給審閱者決定）。
+
+-- 1. 法規摘要：改為條文原意，並列出附件一詞句，讓 AI 語意判斷不會把可用詞句當成違規
+UPDATE categories SET legal_summary = '依《食品安全衛生管理法》第 28 條，食品的標示、宣傳或廣告不得有不實、誇張或易生誤解的情形，且不得宣稱醫療效能。依衛福部「食品及相關產品標示宣傳廣告涉及不實誇張易生誤解或醫療效能認定準則」（113 年 5 月 8 日修正）：第 4 條第 1 項，表述內容有下列情形之一，認定為不實、誇張或易生誤解：一、與事實不符；二、無證據，或證據不足以佐證；三、涉及維持或改變人體器官、組織、生理或外觀之功能；四、引用機關公文書字號或類似意義詞句。第 5 條，表述內容有下列情形之一，認定為涉及醫療效能：一、涉及預防、改善、減輕、診斷或治療疾病、疾病症候群或症狀；二、涉及減輕或降低導致疾病有關之體內成分；三、涉及中藥材效能。認定時依品名、文字、圖案等傳達給消費者的整體表現綜合判斷（第 3 條）。附件一所列通常得使用之詞句（及類似詞句）不認定為不實、誇張或易生誤解：幫助牙齒骨骼正常發育、幫助消化、幫助維持消化道機能、改變細菌叢生態、使排便順暢、調整體質、調節生理機能、滋補強身、增強體力、精神旺盛、養顏美容、幫助入睡、營養補給、健康維持、青春美麗、產前產後或病後之補養、促進新陳代謝、清涼解渴、生津止渴、促進食慾、開胃、退火、降火氣、使口氣芬芳、促進唾液分泌、潤喉、生津解渴。', updated_at = CURRENT_TIMESTAMP(6) WHERE code = 'FOOD';
+
+-- 2. 第 5 條：血壓屬症狀（第 1 款）；血脂、膽固醇、血糖、尿酸屬「導致疾病有關之體內成分」（第 2 款），拆成兩條規則
+UPDATE compliance_rules SET pattern = '(降低|降|控制|穩定|調節)(血脂|血糖|膽固醇|尿酸)', legal_basis = '準則第 5 條第 2 款', reason = '宣稱減輕或降低導致疾病有關之體內成分（血脂、膽固醇、血糖、尿酸），屬醫療效能', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-MED-001';
+UPDATE compliance_rules SET legal_basis = '準則第 5 條第 1 款', reason = '宣稱減輕疾病症狀，屬醫療效能', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-MED-005';
+INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
+((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-008', 'REGEX', '(降低|降|控制|穩定|調節)血壓', 'HIGH', '準則第 5 條第 1 款', '宣稱改善血壓，涉及改善疾病症狀，屬醫療效能', '改為描述風味或食用情境，例如「清爽好入口，適合日常搭配」', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6));
+
+-- 3. 第 4 條：依款次標明
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-001';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-002';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-003';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-004';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 3 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-006';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-005';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-007';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-001';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-002';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-003';
+UPDATE compliance_rules SET legal_basis = '準則第 4 條第 1 項第 2 款（需佐證）', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-SUB-004';
+UPDATE compliance_rules SET reason = '涉及維持或改變人體生理功能（附件一可用詞句除外），易生誤解', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code = 'FD-EXG-006';
+
+-- 4. 白名單：附件一全部 27 句（原本只有 7 句）
+UPDATE compliance_rules SET legal_basis = '準則第 4 條附件一', updated_at = CURRENT_TIMESTAMP(6) WHERE rule_code LIKE 'FD-ALW-%';
+INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
+-- ……（完整內容見 repo）</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/acceptance/FoodRulesTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.acceptance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.compliance.engine.ComplianceEngine;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
+
+/**
+ * 食品種子規則與認定準則原文的對照（V11 修正後）。
+ * 條文：認定準則第 5 條第 1 款（疾病、症狀）、第 2 款（導致疾病有關之體內成分）；附件一為通常得使用之詞句。
+ */
+@SpringBootTest
+class FoodRulesTest {
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private ComplianceRuleRepository ruleRepository;
+
+    private final ComplianceEngine engine = new ComplianceEngine();
+
+    private List&lt;Detection&gt; check(String text) {
+        Long foodId = categoryRepository.findByCode("FOOD").orElseThrow().getId();
+        List&lt;ComplianceRule&gt; rules = ruleRepository.findByCategoryIdAndEnabledTrue(foodId);
+        return engine.check(text, rules, List.of());
+    }
+
+    @Test
+    @DisplayName("降血脂屬第 5 條第 2 款（體內成分），降血壓屬第 1 款（症狀）")
+    void articleOfMedicalClaims() {
+        assertThat(check("幫助降血脂").get(0).legalBasis()).isEqualTo("準則第 5 條第 2 款");
+        assertThat(check("幫助降血壓").get(0).legalBasis()).isEqualTo("準則第 5 條第 1 款");
+        assertThat(check("止咳良方").get(0).legalBasis()).isEqualTo("準則第 5 條第 1 款");
+    }
+
+    @Test
+    @DisplayName("附件一的詞句（幫助入睡、退火、潤喉、清涼解渴）不會被標示")
+    void annexOnePhrasesAreAllowed() {
+        assertThat(check("睡前一杯幫助入睡")).isEmpty();
+        assertThat(check("夏天喝了退火又潤喉，清涼解渴")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("附件一以外的類似說法仍會被標示（促進睡眠）")
+    void nonAnnexPhraseIsStillFlagged() {
+        assertThat(check("促進睡眠")).isNotEmpty();
+    }
+}</code></pre></figure>
+<p>規則上線前要請懂法規的人審過，清單整理在 <code>docs/RULE-REVIEW.md</code>。一般做法：</p>
+<ol class="plain">
+<li>抓不到：新增或調整規則（後台或 CSV），不要改引擎程式。</li>
+<li>誤報：把可使用的詞句加進 <code>ALLOW</code> 白名單，或把規則改得更精確。</li>
+<li>改完重跑 <code>AcceptanceTest</code>，同時確認第 9 章的單元測試仍然全過。</li>
+</ol><div class="box warn"><span class="label">注意</span><p>不要為了讓驗收通過而刪掉測試案例或降低標準。</p></div><label class="done-toggle"><input type="checkbox" data-step="improve"> 我完成這個步驟了</label></section><section class="step" id="demo"><div class="step-head"><span class="step-no">步驟 4</span><h2>Demo 流程</h2></div>
+<ol class="plain">
+<li>前後端都啟動（<code>./gradlew bootRun</code>、<code>npm start</code>），<code>.env</code> 填好 LLM 設定。</li>
+<li>buyer 登入 → 新增商品 → 用模板生成文案，展示 15 秒內完成生成與檢核。</li>
+<li>匯入一篇含「控制血壓」的廠商文案 → 展示標色、條文依據與理由、送審按鈕 disabled。</li>
+<li>採用改寫建議 → 自動產生新版本並重新檢核 → 送審。</li>
+<li>reviewer 登入 → 退回並填理由 → buyer 看到理由修改重送 → reviewer 核准 → buyer 匯出 csv。</li>
+<li>admin 登入 → 新增品類「化粧品」與一條規則 → 回到商品表單，品類下拉已出現化粧品。</li>
+<li>請 3 位同學輸入同一份商品資料生成文案，比較結構、字數與語氣（一致性驗收）。</li>
+</ol><div class="box check"><span class="label">檢查點</span><p>每一步都順利完成，最後提醒業主：檢核結果僅供風險提示，不構成法律意見。</p></div><label class="done-toggle"><input type="checkbox" data-step="demo"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 5</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/acceptance
+git add .
+git commit -m "test: 驗收測試集與抓取率報告"
+git push -u origin feature/acceptance</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch18-frontend-admin.html"><small>上一章・前端</small>第 18 章 後台頁面</a><span class="disabled next"><small>下一章</small>沒有了</span></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

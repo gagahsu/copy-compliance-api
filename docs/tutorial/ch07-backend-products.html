@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 7 章 商品 CRUD 與分頁</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page back" data-progress-key="cc-tut-ch07"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 7 章</div><div class="chapter">商品 CRUD 與分頁</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#table"><span class="n"><span>1</span></span><span>products 資料表</span></a></li><li><a href="#entity"><span class="n"><span>2</span></span><span>Product Entity</span></a></li><li><a href="#repo"><span class="n"><span>3</span></span><span>Repository 與分頁</span></a></li><li><a href="#dto"><span class="n"><span>4</span></span><span>DTO 與驗證</span></a></li><li><a href="#service"><span class="n"><span>5</span></span><span>Service 與 Controller</span></a></li><li><a href="#test"><span class="n"><span>6</span></span><span>整合測試</span></a></li><li><a href="#commit"><span class="n"><span>7</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side back">後端</span>　第 7 章</div><h1>商品 CRUD 與分頁</h1><p class="lead">採購人員用表單建立商品，後端提供新增、查詢、修改與分頁列表。賣點存在 MySQL 的 <code>JSON</code> 欄位。</p>
+<div class="meta"><span><b>預計時間</b> 2 小時</span><span><b>對應 SPEC</b> 第 4 節 products、7.2 /products</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#table">products 資料表</a></li><li><a href="#entity">Product Entity</a></li><li><a href="#repo">Repository 與分頁</a></li><li><a href="#dto">DTO 與驗證</a></li><li><a href="#service">Service 與 Controller</a></li><li><a href="#test">整合測試</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="table"><div class="step-head"><span class="step-no">步驟 1</span><h2>products 資料表</h2></div><figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V5__create_products.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 商品資料表。selling_points 是 JSON 陣列，例如 ["冷泡 4 小時即可飲用", "台灣高山茶葉"]
+CREATE TABLE products (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    category_id    BIGINT       NOT NULL,
+    name           VARCHAR(100) NOT NULL,
+    spec           VARCHAR(200),
+    ingredients    TEXT,
+    origin         VARCHAR(50),
+    selling_points JSON         NOT NULL,
+    channel        VARCHAR(30)  NOT NULL,
+    created_by     BIGINT       NOT NULL,
+    created_at     DATETIME(6)  NOT NULL,
+    updated_at     DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id),
+    CONSTRAINT fk_products_created_by FOREIGN KEY (created_by) REFERENCES users (id)
+);</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>selling_points JSON</code>：一個欄位存整個陣列，不用另外開一張賣點表。</li><li><code>FOREIGN KEY</code> 確保商品的品類、建立者一定存在。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="table"> 我完成這個步驟了</label></section><section class="step" id="entity"><div class="step-head"><span class="step-no">步驟 2</span><h2>Product Entity</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/entity/Product.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.entity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.user.entity.User;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** 商品（對應資料表 products） */
+@Entity
+@Table(name = "products")
+public class Product extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** 多個商品屬於同一個品類。LAZY：用到時才查詢品類 */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(length = 200)
+    private String spec;
+
+    @Column(columnDefinition = "TEXT")
+    private String ingredients;
+
+    @Column(length = 50)
+    private String origin;
+
+    /** MySQL 的 JSON 欄位，Java 端是 List&amp;lt;String&amp;gt; */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "selling_points", nullable = false)
+    private List&lt;String&gt; sellingPoints = new ArrayList&lt;&gt;();
+
+    @Column(nullable = false, length = 30)
+    private String channel;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by")
+    private User createdBy;
+
+    protected Product() {
+    }
+
+    public Product(Category category, User createdBy) {
+        this.category = category;
+        this.createdBy = createdBy;
+    }
+
+    /** 修改商品內容。把所有可修改欄位集中在一個方法，比一堆 setter 清楚 */
+    public void update(Category category, String name, String spec, String ingredients, String origin,
+            List&lt;String&gt; sellingPoints, String channel) {
+        this.category = category;
+        this.name = name;
+        this.spec = spec;
+        this.ingredients = ingredients;
+        this.origin = origin;
+        this.sellingPoints = new ArrayList&lt;&gt;(sellingPoints);
+        this.channel = channel;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getSpec() {
+        return spec;
+    }
+
+    public String getIngredients() {
+        return ingredients;
+    }
+
+    public String getOrigin() {
+        return origin;
+    }
+
+    public List&lt;String&gt; getSellingPoints() {
+        return sellingPoints;
+    }
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>@ManyToOne(fetch = LAZY)</code>：多個商品屬於一個品類，用到時才查。</li><li><code>@JdbcTypeCode(SqlTypes.JSON)</code> 讓 <code>List&lt;String&gt;</code> 自動轉成 JSON。</li><li>所有可修改欄位集中在 <code>update(...)</code> 一個方法，比一堆 setter 清楚。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="entity"> 我完成這個步驟了</label></section><section class="step" id="repo"><div class="step-head"><span class="step-no">步驟 3</span><h2>Repository 與分頁</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/repository/ProductRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.repository;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.product.entity.Product;
+
+public interface ProductRepository extends JpaRepository&lt;Product, Long&gt; {
+
+    /** 分頁查詢所有商品。@EntityGraph 讓品類與建立者一起查出來，避免每列各查一次（N+1 問題） */
+    @EntityGraph(attributePaths = { "category", "createdBy" })
+    Page&lt;Product&gt; findAllBy(Pageable pageable);
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/common/dto/PageResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.common.dto;
+
+import java.util.List;
+import java.util.function.Function;
+
+import org.springframework.data.domain.Page;
+
+/**
+ * 分頁回應的統一格式。page 從 0 開始。
+ * 不直接回傳 Spring 的 Page 物件，因為它的 JSON 格式會隨版本改變。
+ */
+public record PageResponse&lt;T&gt;(List&lt;T&gt; content, int page, int size, long totalElements, int totalPages) {
+
+    /** 把 Page&amp;lt;Entity&amp;gt; 轉成 PageResponse&amp;lt;DTO&amp;gt; */
+    public static &lt;E, T&gt; PageResponse&lt;T&gt; from(Page&lt;E&gt; page, Function&lt;E, T&gt; mapper) {
+        return new PageResponse&lt;&gt;(
+                page.getContent().stream().map(mapper).toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages());
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>@EntityGraph</code> 把品類與建立者一起查出來，避免列表每一列各查一次（N+1 問題）。</li><li>不直接回傳 Spring 的 <code>Page</code>，自己定義 <code>PageResponse</code>，JSON 格式才穩定。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="repo"> 我完成這個步驟了</label></section><section class="step" id="dto"><div class="step-head"><span class="step-no">步驟 4</span><h2>DTO 與驗證</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/dto/ProductRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.dto;
+
+import java.util.List;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** 建立或修改商品。驗證規則和前端表單一致（SPEC 前端 4.2 節） */
+public record ProductRequest(
+        @NotNull(message = "請選擇品類") Long categoryId,
+        @NotBlank(message = "請輸入品名") @Size(max = 100, message = "品名最多 100 字") String name,
+        @Size(max = 200, message = "規格最多 200 字") String spec,
+        String ingredients,
+        @Size(max = 50, message = "產地最多 50 字") String origin,
+        @NotEmpty(message = "至少輸入 1 點賣點") @Size(max = 5, message = "賣點最多 5 點")
+        List&lt;@NotBlank(message = "賣點不可空白") @Size(max = 50, message = "每點賣點最多 50 字") String&gt; sellingPoints,
+        @NotBlank(message = "請選擇目標通路") @Size(max = 30, message = "通路最多 30 字") String channel) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/dto/ProductResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.example.copycompliance.product.entity.Product;
+
+public record ProductResponse(
+        Long id,
+        Long categoryId,
+        String categoryName,
+        String name,
+        String spec,
+        String ingredients,
+        String origin,
+        List&lt;String&gt; sellingPoints,
+        String channel,
+        String createdByName,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt) {
+
+    public static ProductResponse from(Product p) {
+        return new ProductResponse(p.getId(), p.getCategory().getId(), p.getCategory().getName(), p.getName(),
+                p.getSpec(), p.getIngredients(), p.getOrigin(), List.copyOf(p.getSellingPoints()), p.getChannel(),
+                p.getCreatedBy().getName(), p.getCreatedAt(), p.getUpdatedAt());
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>驗證規則和前端表單一致：品名必填 100 字內、賣點 1～5 點、每點 50 字內。</li><li><code>List&lt;@NotBlank String&gt;</code> 可以驗證清單裡的每一個元素。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="dto"> 我完成這個步驟了</label></section><section class="step" id="service"><div class="step-head"><span class="step-no">步驟 5</span><h2>Service 與 Controller</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/service/ProductService.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.service;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.category.repository.CategoryRepository;
+import com.example.copycompliance.common.dto.PageResponse;
+import com.example.copycompliance.common.exception.NotFoundException;
+import com.example.copycompliance.common.exception.ValidationException;
+import com.example.copycompliance.product.dto.ProductRequest;
+import com.example.copycompliance.product.dto.ProductResponse;
+import com.example.copycompliance.product.entity.Product;
+import com.example.copycompliance.product.repository.ProductRepository;
+import com.example.copycompliance.user.entity.User;
+import com.example.copycompliance.user.repository.UserRepository;
+
+@Service
+public class ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
+
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository,
+            UserRepository userRepository) {
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
+    }
+
+    /** 分頁列出商品，最新的在前面 */
+    @Transactional(readOnly = true)
+    public PageResponse&lt;ProductResponse&gt; list(int page, int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
+        return PageResponse.from(productRepository.findAllBy(pageable), ProductResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponse get(Long id) {
+        return ProductResponse.from(findProduct(id));
+    }
+
+    @Transactional
+    public ProductResponse create(ProductRequest request, Long userId) {
+        User user = userRepository.getReferenceById(userId);
+        Product product = new Product(findEnabledCategory(request.categoryId()), user);
+        apply(product, request);
+        return ProductResponse.from(productRepository.save(product));
+    }
+
+    @Transactional
+    public ProductResponse update(Long id, ProductRequest request) {
+        Product product = findProduct(id);
+        apply(product, request);
+        return ProductResponse.from(product);
+    }
+
+    /** 給其他功能（文案生成）使用 */
+    @Transactional(readOnly = true)
+    public Product findProduct(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -&gt; new NotFoundException("找不到商品 id=" + id));
+    }
+
+    private void apply(Product product, ProductRequest r) {
+        product.update(findEnabledCategory(r.categoryId()), r.name().trim(), r.spec(), r.ingredients(), r.origin(),
+                r.sellingPoints().stream().map(String::trim).toList(), r.channel());
+    }
+
+    private Category findEnabledCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .filter(Category::isEnabled)
+                .orElseThrow(() -&gt; new ValidationException("categoryId", "品類不存在或已停用"));
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/product/controller/ProductController.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.copycompliance.auth.config.CurrentUser;
+import com.example.copycompliance.common.dto.PageResponse;
+import com.example.copycompliance.product.dto.ProductRequest;
+import com.example.copycompliance.product.dto.ProductResponse;
+import com.example.copycompliance.product.service.ProductService;
+
+import jakarta.validation.Valid;
+
+/** 商品 API。ADMIN 可以做所有操作，所以每個角色條件都包含 ADMIN */
+@RestController
+@RequestMapping("/api/v1/products")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    /** GET /api/v1/products?page=0&amp;size=20：所有角色 */
+    @GetMapping
+    public PageResponse&lt;ProductResponse&gt; list(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return productService.list(page, Math.min(size, 100));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public ProductResponse create(@Valid @RequestBody ProductRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return productService.create(request, CurrentUser.from(jwt).id());
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public ProductResponse get(@PathVariable Long id) {
+        return productService.get(id);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+        return productService.update(id, request);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>品類不存在或停用時丟 <code>ValidationException("categoryId", …)</code>，前端可以顯示在品類欄位。</li><li>ADMIN 可以做所有操作，所以角色條件都寫成 <code>hasAnyRole('BUYER', 'ADMIN')</code>。</li><li>新增成功回 <code>201 Created</code>（<code>@ResponseStatus</code>）。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 6</span><h2>整合測試</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/product/ProductApiTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.product;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.support.TestUsers;
+
+/**
+ * 商品 API 整合測試（H2）。@Transactional：每個測試結束後資料會復原，測試之間互不影響。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class ProductApiTest {
+
+    private static final String VALID = """
+            { "categoryId": 1, "name": "冷泡烏龍茶包", "spec": "3g x 20 入", "ingredients": "烏龍茶",
+              "origin": "台灣南投", "sellingPoints": ["冷水 4 小時即可飲用", "高山茶葉"], "channel": "電商" }
+            """;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    @DisplayName("BUYER 建立商品後，可以查詢與修改，賣點以 JSON 陣列儲存")
+    void createGetUpdate() throws Exception {
+        String location = mockMvc.perform(post("/api/v1/products").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content(VALID))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sellingPoints[1]").value("高山茶葉"))
+                .andExpect(jsonPath("$.categoryName").value("食品"))
+                .andExpect(jsonPath("$.createdByName").value("採購小王"))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = com.jayway.jsonpath.JsonPath.read(location, "$.id");
+
+        mockMvc.perform(put("/api/v1/products/" + id).with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content(VALID.replace("冷泡烏龍茶包", "冷泡綠茶包")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("冷泡綠茶包"));
+
+        mockMvc.perform(get("/api/v1/products").with(TestUsers.reviewer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("冷泡綠茶包"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    @DisplayName("賣點超過 5 點、品名空白時回傳 VALIDATION_ERROR")
+    void validation() throws Exception {
+        mockMvc.perform(post("/api/v1/products").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "categoryId": 1, "name": "", "sellingPoints": ["1","2","3","4","5","6"], "channel": "電商" }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.details.name").exists())
+                .andExpect(jsonPath("$.details.sellingPoints").value("賣點最多 5 點"));
+    }
+
+    @Test
+    @DisplayName("品類不存在時回傳 VALIDATION_ERROR")
+    void unknownCategory() throws Exception {
+        mockMvc.perform(post("/api/v1/products").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content(VALID.replace("\"categoryId\": 1", "\"categoryId\": 999")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.categoryId").value("品類不存在或已停用"));
+    }
+
+    @Test
+    @DisplayName("REVIEWER 不能建立商品（403）")
+    void reviewerForbidden() throws Exception {
+        mockMvc.perform(post("/api/v1/products").with(TestUsers.reviewer())
+                .contentType(MediaType.APPLICATION_JSON).content(VALID))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    @DisplayName("商品不存在回傳 404")
+    void notFound() throws Exception {
+        mockMvc.perform(get("/api/v1/products/999").with(TestUsers.buyer()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>@Transactional</code> 加在測試類別上：每個測試結束後資料會復原。</li><li>除了成功的情況，也測驗證錯誤、品類不存在、角色不符、找不到資料。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test --tests '*ProductApiTest'</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>5 個測試通過。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 7</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/products
+git add .
+git commit -m "feat: 商品 CRUD 與分頁"
+git push -u origin feature/products</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch06-frontend-guards.html"><small>上一章・前端</small>第 6 章 路由守衛與角色選單</a><a class="next" href="ch08-frontend-product-form.html"><small>下一章・前端</small>第 8 章 商品表單</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

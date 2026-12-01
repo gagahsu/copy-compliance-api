@@ -1,0 +1,108 @@
+package com.example.copycompliance.copy.entity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.copy.service.FullTextBuilder;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * 文案版本（對應資料表 copy_versions）。
+ * 建立後內容不再改變（沒有任何修改方法），每次修改文案都新增一個版本。
+ */
+@Entity
+@Table(name = "copy_versions")
+public class CopyVersion extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "copy_id")
+    private Copy copy;
+
+    @Column(name = "version_no", nullable = false)
+    private int versionNo;
+
+    @Column(nullable = false, length = 100)
+    private String title;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<String> bullets = new ArrayList<>();
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String description;
+
+    /** 生成時使用的模板；匯入的文案為 null */
+    @Column(name = "template_id")
+    private Long templateId;
+
+    @Column(name = "llm_model", length = 100)
+    private String llmModel;
+
+    protected CopyVersion() {
+    }
+
+    public CopyVersion(Copy copy, int versionNo, String title, List<String> bullets, String description,
+            Long templateId, String llmModel) {
+        this.copy = copy;
+        this.versionNo = versionNo;
+        this.title = title;
+        this.bullets = new ArrayList<>(bullets);
+        this.description = description;
+        this.templateId = templateId;
+        this.llmModel = llmModel;
+    }
+
+    /** 檢核全文（SPEC 第 4 節的組合規則） */
+    public String fullText() {
+        return FullTextBuilder.build(title, bullets, description);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Copy getCopy() {
+        return copy;
+    }
+
+    public int getVersionNo() {
+        return versionNo;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public List<String> getBullets() {
+        return bullets;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Long getTemplateId() {
+        return templateId;
+    }
+
+    public String getLlmModel() {
+        return llmModel;
+    }
+}

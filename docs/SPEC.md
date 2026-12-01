@@ -1,6 +1,6 @@
 # copy-compliance-api 後端規格書
 
-版本：v0.1（POC）
+版本：v0.2（POC）——v0.2 併入實作時的補充，變更紀錄見 `docs/SPEC-NOTES.md`
 前端規格：`copy-compliance-web/docs/SPEC.md`
 
 ## 1. 目標與範圍
@@ -174,6 +174,10 @@ MySQL 8
 4. **語意判斷層**：呼叫 LLM，輸入品類的 `legal_summary`、已命中的規則清單、檢核全文，要求找出「沒寫明但暗示療效或誇大」的句子（見 5.3）。
 5. **合併**：同一範圍若規則層與 LLM 都命中，保留規則層結果；範圍重疊者保留風險較高的一筆。
 6. **白名單排除**：被 `ALLOW` 規則完整覆蓋的命中予以移除。
+
+> 實作上規則層命中後立即換算回原文位置，合併與白名單排除都在原文位置上進行；位置換算是單調的，結果與上述順序相同。語意判斷層本來就以 `quote` 在原文中定位。
+>
+> 環境變數 `SEMANTIC_CHECK_ENABLED=false` 時略過語意判斷層，只用規則比對層（沒有 LLM 時仍可開發與 Demo）。
 7. **位置換算**：用對照表把位置換回原文，寫入 `compliance_findings`。
 
 ### 5.2 風險等級與送審
@@ -197,6 +201,7 @@ public interface LlmClient {
 - 實作以 OpenAI 相容的 `/chat/completions` 呼叫，`base-url`、`api-key`、`model` 從環境變數讀取。
 - 生成文案：`temperature` 0.2 以下；檢核：`temperature` 0。
 - 一律要求只輸出 JSON，後端以 DTO 解析並驗證；失敗重試 1 次，仍失敗回傳 `502 LLM_BAD_RESPONSE`。
+- LLM 服務回 429（速率限制）或 402（額度不足）時回傳 `503 LLM_RATE_LIMITED`。
 - 逾時 30 秒；免費方案若回 429，回傳 `503 LLM_RATE_LIMITED`，前端提示稍後再試。
 
 生成文案的輸出格式：
@@ -231,7 +236,9 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | 核准 | SUBMITTED | APPROVED | 角色 REVIEWER / ADMIN |
 | 退回 | SUBMITTED | REJECTED | 必填 comment |
 
-不合法的轉換回傳 `409 INVALID_STATE`。
+不合法的轉換回傳 `409 INVALID_STATE`。非 APPROVED 的文案匯出也回傳 `409 INVALID_STATE`。
+
+可見範圍：採購人員（BUYER）只能查看、操作自己建立的文案；審核主管與管理員可以查看全部，管理員可以操作全部。
 
 ## 7. API
 
@@ -261,6 +268,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | POST | /auth/login | 登入，回傳 token 與使用者資訊 | 公開 |
 | GET | /auth/me | 目前使用者 | 全部 |
 | GET | /categories | 啟用中的品類 | 全部 |
+| GET | /categories/all | 所有品類（含停用），後台用 | ADMIN |
 | POST / PUT | /categories, /categories/{id} | 品類維護 | ADMIN |
 | GET | /products | 商品列表（分頁） | 全部 |
 | POST | /products | 建立商品 | BUYER |
@@ -278,7 +286,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | GET | /rules?categoryId= | 規則列表 | ADMIN |
 | POST / PUT | /rules, /rules/{id} | 規則維護 | ADMIN |
 | POST | /rules/import | CSV 批次匯入規則 | ADMIN |
-| GET | /templates?categoryId= | 模板列表 | ADMIN |
+| GET | /templates?categoryId= | 模板列表（生成文案選模板、商品表單的通路選項都會用到） | 全部 |
 | POST / PUT | /templates, /templates/{id} | 模板維護 | ADMIN |
 
 ### 7.3 主要請求與回應
@@ -345,6 +353,39 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 ```
 
 `fullText` 由後端提供，前端標色直接使用，避免兩邊組字串不一致。
+
+`check` 在狀態為 `DRAFT` 時為 `null`，代表最新版本尚未完成檢核（例如 LLM 失敗），前端顯示「重新檢核」。
+
+分頁回應（`GET /products`、`GET /copies`）一律為以下格式，`page` 從 0 開始，查詢參數為 `page`、`size`（最大 100）：
+
+```json
+{ "content": [], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0 }
+```
+
+`GET /copies` 的 `content` 每一筆：
+
+```json
+{
+  "id": 7, "productId": 1, "productName": "冷泡烏龍茶包", "source": "IMPORTED", "status": "SUBMITTED",
+  "currentVersion": 2, "title": "…", "createdByName": "採購小王", "updatedAt": "2026-11-27T10:00:00",
+  "summary": { "high": 0, "medium": 1, "hint": 0 }
+}
+```
+
+待審清單的「送審時間」使用 `updatedAt`。
+
+`GET /copies/{id}/versions` 回應（舊到新）：
+
+```json
+[
+  {
+    "version": { "versionNo": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…", "fullText": "…", "createdAt": "…" },
+    "summary": { "high": 1, "medium": 0, "hint": 0 }
+  }
+]
+```
+
+改寫建議（`suggestion`）若剛好寫成 `改為「詞句」`，前端提供「採用建議」直接替換；其他寫法視為說明，前端只提供「複製建議」。撰寫規則時依此格式。
 
 ## 8. 種子資料
 

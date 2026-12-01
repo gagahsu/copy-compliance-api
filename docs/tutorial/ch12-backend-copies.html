@@ -1,0 +1,1929 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 12 章 文案版本與狀態機</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page back" data-progress-key="cc-tut-ch12"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 12 章</div><div class="chapter">文案版本與狀態機</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#tables"><span class="n"><span>1</span></span><span>資料表</span></a></li><li><a href="#status"><span class="n"><span>2</span></span><span>狀態機 CopyStatus</span></a></li><li><a href="#entities"><span class="n"><span>3</span></span><span>Copy 與 CopyVersion</span></a></li><li><a href="#findings"><span class="n"><span>4</span></span><span>檢核結果與語意判斷層</span></a></li><li><a href="#review-entity"><span class="n"><span>5</span></span><span>審核紀錄 Entity</span></a></li><li><a href="#repos-dto"><span class="n"><span>6</span></span><span>Repository 與 DTO</span></a></li><li><a href="#service"><span class="n"><span>7</span></span><span>CopyService：分段交易</span></a></li><li><a href="#query"><span class="n"><span>8</span></span><span>查詢與 Controller</span></a></li><li><a href="#test"><span class="n"><span>9</span></span><span>整合測試</span></a></li><li><a href="#run"><span class="n"><span>10</span></span><span>實際跑一次</span></a></li><li><a href="#commit"><span class="n"><span>11</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side back">後端</span>　第 12 章</div><h1>文案版本與狀態機</h1><p class="lead">把前面做好的零件串起來：生成或匯入文案、每次修改新增版本（不覆寫）、自動檢核、用狀態機控制能做哪些動作。</p>
+<figure class="code"><figcaption><span><span class="tag">SPEC 第 6 節狀態機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-plaintext">DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准──► APPROVED
+  ▲               │                  │
+  └──新增版本─────┘                  └──退回──► REJECTED ──新增版本──► DRAFT</code></pre></figure>
+<div class="meta"><span><b>預計時間</b> 3～4 小時</span><span><b>對應 SPEC</b> 第 4、6 節、7.3</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#tables">資料表</a></li><li><a href="#status">狀態機 CopyStatus</a></li><li><a href="#entities">Copy 與 CopyVersion</a></li><li><a href="#findings">檢核結果與語意判斷層</a></li><li><a href="#review-entity">審核紀錄 Entity</a></li><li><a href="#repos-dto">Repository 與 DTO</a></li><li><a href="#service">CopyService：分段交易</a></li><li><a href="#query">查詢與 Controller</a></li><li><a href="#test">整合測試</a></li><li><a href="#run">實際跑一次</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="tables"><div class="step-head"><span class="step-no">步驟 1</span><h2>資料表</h2></div><figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V10__create_copies.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 文案、文案版本、檢核結果、審核紀錄
+CREATE TABLE copies (
+    id              BIGINT      NOT NULL AUTO_INCREMENT,
+    product_id      BIGINT      NOT NULL,
+    source          VARCHAR(20) NOT NULL,
+    status          VARCHAR(20) NOT NULL,
+    current_version INT         NOT NULL,
+    created_by      BIGINT      NOT NULL,
+    created_at      DATETIME(6) NOT NULL,
+    updated_at      DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_copies_product FOREIGN KEY (product_id) REFERENCES products (id),
+    CONSTRAINT fk_copies_created_by FOREIGN KEY (created_by) REFERENCES users (id)
+);
+
+-- 文案版本：每次修改都新增一筆，不覆寫舊版本
+CREATE TABLE copy_versions (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    copy_id     BIGINT       NOT NULL,
+    version_no  INT          NOT NULL,
+    title       VARCHAR(100) NOT NULL,
+    bullets     JSON         NOT NULL,
+    description TEXT         NOT NULL,
+    template_id BIGINT,
+    llm_model   VARCHAR(100),
+    created_at  DATETIME(6)  NOT NULL,
+    updated_at  DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_copy_versions UNIQUE (copy_id, version_no),
+    CONSTRAINT fk_versions_copy FOREIGN KEY (copy_id) REFERENCES copies (id),
+    CONSTRAINT fk_versions_template FOREIGN KEY (template_id) REFERENCES copy_templates (id)
+);
+
+-- 檢核結果：start_pos / end_pos 指向「檢核全文」的原文位置（UTF-16 index，end 不含）
+CREATE TABLE compliance_findings (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    copy_version_id BIGINT       NOT NULL,
+    rule_id         BIGINT,
+    detector        VARCHAR(10)  NOT NULL,
+    matched_text    VARCHAR(300) NOT NULL,
+    start_pos       INT          NOT NULL,
+    end_pos         INT          NOT NULL,
+    risk_level      VARCHAR(10)  NOT NULL,
+    legal_basis     VARCHAR(100) NOT NULL,
+    reason          VARCHAR(300) NOT NULL,
+    suggestion      VARCHAR(500),
+    created_at      DATETIME(6)  NOT NULL,
+    updated_at      DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_findings_version FOREIGN KEY (copy_version_id) REFERENCES copy_versions (id),
+    CONSTRAINT fk_findings_rule FOREIGN KEY (rule_id) REFERENCES compliance_rules (id)
+);
+
+-- 審核紀錄（第 15 章才會寫入，文案詳情會一起回傳）
+CREATE TABLE review_logs (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    copy_id     BIGINT       NOT NULL,
+    reviewer_id BIGINT       NOT NULL,
+    action      VARCHAR(10)  NOT NULL,
+    comment     VARCHAR(500),
+    created_at  DATETIME(6)  NOT NULL,
+    updated_at  DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_reviews_copy FOREIGN KEY (copy_id) REFERENCES copies (id),
+    CONSTRAINT fk_reviews_reviewer FOREIGN KEY (reviewer_id) REFERENCES users (id)
+);</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>copy_versions</code> 的 <code>(copy_id, version_no)</code> 唯一：同一份文案不會有兩個第 2 版。</li><li><code>review_logs</code> 先建好，第 15 章才寫入；文案詳情會一起回傳。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="tables"> 我完成這個步驟了</label></section><section class="step" id="status"><div class="step-head"><span class="step-no">步驟 2</span><h2>狀態機 CopyStatus</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/CopyStatus.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.entity;
+
+import com.example.copycompliance.common.exception.InvalidStateException;
+
+/**
+ * 文案狀態機（SPEC 第 6 節）。所有狀態轉換都集中在這裡：
+ * 每個方法檢查「目前狀態能不能做這個動作」，可以就回傳下一個狀態，不行就丟 409 INVALID_STATE。
+ *
+ * &lt;pre&gt;
+ * DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准──► APPROVED
+ *   ▲               │                  │
+ *   └──新增版本─────┘                  └──退回──► REJECTED ──新增版本──► DRAFT
+ * &lt;/pre&gt;
+ */
+public enum CopyStatus {
+    DRAFT, CHECKED, SUBMITTED, APPROVED, REJECTED;
+
+    /** 檢核：DRAFT → CHECKED */
+    public CopyStatus check() {
+        requireIn("檢核", DRAFT);
+        return CHECKED;
+    }
+
+    /** 新增版本：DRAFT、CHECKED、REJECTED → DRAFT */
+    public CopyStatus newVersion() {
+        requireIn("新增版本", DRAFT, CHECKED, REJECTED);
+        return DRAFT;
+    }
+
+    /** 送審：CHECKED → SUBMITTED（「沒有 HIGH」的條件由 Service 檢查） */
+    public CopyStatus submit() {
+        requireIn("送審", CHECKED);
+        return SUBMITTED;
+    }
+
+    /** 核准：SUBMITTED → APPROVED */
+    public CopyStatus approve() {
+        requireIn("核准", SUBMITTED);
+        return APPROVED;
+    }
+
+    /** 退回：SUBMITTED → REJECTED */
+    public CopyStatus reject() {
+        requireIn("退回", SUBMITTED);
+        return REJECTED;
+    }
+
+    private void requireIn(String action, CopyStatus... allowed) {
+        for (CopyStatus status : allowed) {
+            if (this == status) {
+                return;
+            }
+        }
+        throw new InvalidStateException("文案狀態為 " + this + "，無法" + action);
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/copy/CopyStatusTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.example.copycompliance.common.exception.InvalidStateException;
+import com.example.copycompliance.copy.entity.CopyStatus;
+
+/** 狀態機：照 SPEC 第 6 節的表格逐條測試 */
+class CopyStatusTest {
+
+    @Test
+    @DisplayName("合法的轉換")
+    void validTransitions() {
+        assertThat(CopyStatus.DRAFT.check()).isEqualTo(CopyStatus.CHECKED);
+        assertThat(CopyStatus.CHECKED.newVersion()).isEqualTo(CopyStatus.DRAFT);
+        assertThat(CopyStatus.REJECTED.newVersion()).isEqualTo(CopyStatus.DRAFT);
+        assertThat(CopyStatus.CHECKED.submit()).isEqualTo(CopyStatus.SUBMITTED);
+        assertThat(CopyStatus.SUBMITTED.approve()).isEqualTo(CopyStatus.APPROVED);
+        assertThat(CopyStatus.SUBMITTED.reject()).isEqualTo(CopyStatus.REJECTED);
+    }
+
+    @Test
+    @DisplayName("不合法的轉換丟 InvalidStateException，訊息說明目前狀態")
+    void invalidTransitions() {
+        assertThatThrownBy(CopyStatus.SUBMITTED::newVersion)
+                .isInstanceOf(InvalidStateException.class)
+                .hasMessage("文案狀態為 SUBMITTED，無法新增版本");
+        assertThatThrownBy(CopyStatus.CHECKED::check).isInstanceOf(InvalidStateException.class);
+        assertThatThrownBy(CopyStatus.DRAFT::submit).isInstanceOf(InvalidStateException.class);
+        assertThatThrownBy(CopyStatus.APPROVED::reject).isInstanceOf(InvalidStateException.class);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>所有轉換規則集中在這個 enum，其他地方不能直接改狀態（CLAUDE.md 的規定）。</li><li>不合法的轉換丟 <code>InvalidStateException</code>，回 409。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="status"> 我完成這個步驟了</label></section><section class="step" id="entities"><div class="step-head"><span class="step-no">步驟 3</span><h2>Copy 與 CopyVersion</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/CopySource.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.entity;
+
+/** 文案來源：GENERATED 系統生成、IMPORTED 匯入廠商文案 */
+public enum CopySource {
+    GENERATED, IMPORTED
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/Copy.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.product.entity.Product;
+import com.example.copycompliance.user.entity.User;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * 文案（對應資料表 copies）。內容放在 CopyVersion，這裡只記錄狀態與目前版本號。
+ * 狀態沒有 setter，只能透過下面的動作方法改變，每個方法都經過 CopyStatus 的狀態機檢查。
+ */
+@Entity
+@Table(name = "copies")
+public class Copy extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id")
+    private Product product;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CopySource source;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CopyStatus status;
+
+    @Column(name = "current_version", nullable = false)
+    private int currentVersion;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by")
+    private User createdBy;
+
+    protected Copy() {
+    }
+
+    /** 新文案：狀態 DRAFT、版本 1 */
+    public Copy(Product product, CopySource source, User createdBy) {
+        this.product = product;
+        this.source = source;
+        this.createdBy = createdBy;
+        this.status = CopyStatus.DRAFT;
+        this.currentVersion = 1;
+    }
+
+    /** 新增版本：狀態回到 DRAFT，回傳新的版本號 */
+    public int startNewVersion() {
+        this.status = status.newVersion();
+        this.currentVersion++;
+        return currentVersion;
+    }
+
+    public void markChecked() {
+        this.status = status.check();
+    }
+
+    public void submit() {
+        this.status = status.submit();
+    }
+
+    public void approve() {
+        this.status = status.approve();
+    }
+
+    public void reject() {
+        this.status = status.reject();
+    }
+
+    public boolean isOwnedBy(Long userId) {
+        return createdBy.getId().equals(userId);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Product getProduct() {
+        return product;
+    }
+
+    public CopySource getSource() {
+        return source;
+    }
+
+    public CopyStatus getStatus() {
+        return status;
+    }
+
+    public int getCurrentVersion() {
+        return currentVersion;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/CopyVersion.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.entity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.copy.service.FullTextBuilder;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * 文案版本（對應資料表 copy_versions）。
+ * 建立後內容不再改變（沒有任何修改方法），每次修改文案都新增一個版本。
+ */
+@Entity
+@Table(name = "copy_versions")
+public class CopyVersion extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "copy_id")
+    private Copy copy;
+
+    @Column(name = "version_no", nullable = false)
+    private int versionNo;
+
+    @Column(nullable = false, length = 100)
+    private String title;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List&lt;String&gt; bullets = new ArrayList&lt;&gt;();
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String description;
+
+    /** 生成時使用的模板；匯入的文案為 null */
+    @Column(name = "template_id")
+    private Long templateId;
+
+    @Column(name = "llm_model", length = 100)
+    private String llmModel;
+
+    protected CopyVersion() {
+    }
+
+    public CopyVersion(Copy copy, int versionNo, String title, List&lt;String&gt; bullets, String description,
+            Long templateId, String llmModel) {
+        this.copy = copy;
+        this.versionNo = versionNo;
+        this.title = title;
+        this.bullets = new ArrayList&lt;&gt;(bullets);
+        this.description = description;
+        this.templateId = templateId;
+        this.llmModel = llmModel;
+    }
+
+    /** 檢核全文（SPEC 第 4 節的組合規則） */
+    public String fullText() {
+        return FullTextBuilder.build(title, bullets, description);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Copy getCopy() {
+        return copy;
+    }
+
+    public int getVersionNo() {
+        return versionNo;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public List&lt;String&gt; getBullets() {
+        return bullets;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Long getTemplateId() {
+        return templateId;
+    }
+
+    public String getLlmModel() {
+        return llmModel;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/FullTextBuilder.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.service;
+
+import java.util.List;
+
+/**
+ * 組「檢核全文」：title + \n + 各 bullet 以 \n 串接 + \n + description（SPEC 第 4 節）。
+ * 檢核結果的位置都指向這份全文，前端標色直接用後端回傳的 fullText，兩邊不會不一致。
+ */
+public final class FullTextBuilder {
+
+    private FullTextBuilder() {
+    }
+
+    public static String build(String title, List&lt;String&gt; bullets, String description) {
+        return title + "\n" + String.join("\n", bullets) + "\n" + description;
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>Copy</code> 沒有 <code>setStatus</code>，只有 <code>markChecked()</code>、<code>submit()</code> 這類動作方法。</li><li><code>CopyVersion</code> 沒有任何修改方法：建立後內容不再改變。</li><li>檢核全文的組法固定，前端標色直接用後端給的 <code>fullText</code>。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="entities"> 我完成這個步驟了</label></section><section class="step" id="findings"><div class="step-head"><span class="step-no">步驟 4</span><h2>檢核結果與語意判斷層</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/ComplianceFinding.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.copy.entity.CopyVersion;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** 一筆檢核結果（對應資料表 compliance_findings） */
+@Entity
+@Table(name = "compliance_findings")
+public class ComplianceFinding extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "copy_version_id")
+    private CopyVersion copyVersion;
+
+    @Column(name = "rule_id")
+    private Long ruleId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Detector detector;
+
+    @Column(name = "matched_text", nullable = false, length = 300)
+    private String matchedText;
+
+    @Column(name = "start_pos", nullable = false)
+    private int startPos;
+
+    @Column(name = "end_pos", nullable = false)
+    private int endPos;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "risk_level", nullable = false, length = 10)
+    private RiskLevel riskLevel;
+
+    @Column(name = "legal_basis", nullable = false, length = 100)
+    private String legalBasis;
+
+    @Column(nullable = false, length = 300)
+    private String reason;
+
+    @Column(length = 500)
+    private String suggestion;
+
+    protected ComplianceFinding() {
+    }
+
+    public ComplianceFinding(CopyVersion copyVersion, Detection d) {
+        this.copyVersion = copyVersion;
+        this.ruleId = d.ruleId();
+        this.detector = d.detector();
+        this.matchedText = d.matchedText();
+        this.startPos = d.start();
+        this.endPos = d.end();
+        this.riskLevel = d.riskLevel();
+        this.legalBasis = d.legalBasis();
+        this.reason = d.reason();
+        this.suggestion = d.suggestion();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getRuleId() {
+        return ruleId;
+    }
+
+    public Detector getDetector() {
+        return detector;
+    }
+
+    public String getMatchedText() {
+        return matchedText;
+    }
+
+    public int getStartPos() {
+        return startPos;
+    }
+
+    public int getEndPos() {
+        return endPos;
+    }
+
+    public RiskLevel getRiskLevel() {
+        return riskLevel;
+    }
+
+    public String getLegalBasis() {
+        return legalBasis;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public String getSuggestion() {
+        return suggestion;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/repository/ComplianceFindingRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.repository;
+
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+public interface ComplianceFindingRepository extends JpaRepository&lt;ComplianceFinding, Long&gt; {
+
+    List&lt;ComplianceFinding&gt; findByCopyVersionIdOrderByStartPosAsc(Long copyVersionId);
+
+    /** 重新檢核前，刪掉這個版本舊的結果 */
+    @Modifying
+    @Query("delete from ComplianceFinding f where f.copyVersion.id = :versionId")
+    void deleteByCopyVersionId(@Param("versionId") Long versionId);
+
+    /** 一次算出多個版本、各風險等級的筆數（列表頁用，避免每列各查一次） */
+    @Query("""
+            select f.copyVersion.id as versionId, f.riskLevel as riskLevel, count(f) as total
+            from ComplianceFinding f
+            where f.copyVersion.id in :versionIds
+            group by f.copyVersion.id, f.riskLevel
+            """)
+    List&lt;RiskCount&gt; countByVersionIds(@Param("versionIds") Collection&lt;Long&gt; versionIds);
+
+    /** countByVersionIds 的查詢結果，每列是「某版本、某等級、幾筆」 */
+    interface RiskCount {
+        Long getVersionId();
+
+        RiskLevel getRiskLevel();
+
+        Long getTotal();
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/service/SemanticChecker.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.llm.LlmJsonCaller;
+import com.example.copycompliance.llm.LlmOptions;
+
+/**
+ * 語意判斷層：請 LLM 找出「沒有命中規則、但暗示違規」的句子（SPEC 5.1 第 4 步、5.3）。
+ * LLM 只回傳 quote（原文片段），位置由後端用 quote 在原文中搜尋；找不到的結果直接丟棄。
+ */
+@Component
+public class SemanticChecker {
+
+    private static final Set&lt;String&gt; ALLOWED_LEVELS = Set.of("HIGH", "MEDIUM", "HINT");
+
+    private final LlmJsonCaller llmJsonCaller;
+
+    public SemanticChecker(LlmJsonCaller llmJsonCaller) {
+        this.llmJsonCaller = llmJsonCaller;
+    }
+
+    /** LLM 回覆格式 */
+    public record SemanticResult(List&lt;SemanticFinding&gt; findings) {
+    }
+
+    public record SemanticFinding(String quote, String riskLevel, String legalBasis, String reason, String suggestion) {
+    }
+
+    public List&lt;Detection&gt; check(String fullText, String categoryName, String legalSummary, List&lt;Detection&gt; ruleHits) {
+        String hitList = ruleHits.isEmpty() ? "（無）" : ruleHits.stream()
+                .map(h -&gt; "- 「" + h.matchedText() + "」" + h.riskLevel() + "：" + h.reason())
+                .collect(Collectors.joining("\n"));
+        String systemPrompt = """
+                你是「%s」品類的廣告法規檢核助理。依照下列法規摘要，找出文案中「沒有直接寫明、但暗示違反法規」的句子，
+                例如暗示療效或誇大的說法。規則比對已經找到的詞句不用重複列出。
+
+                【法規摘要】
+                %s
+
+                【輸出格式】
+                只輸出一個 JSON 物件，不要有其他文字：
+                {"findings": [{"quote": "原文片段", "riskLevel": "HIGH|MEDIUM|HINT", "legalBasis": "條文依據", "reason": "理由", "suggestion": "具體改寫文字"}]}
+                quote 必須是文案中一字不差的片段。沒有問題就回傳 {"findings": []}。
+                """.formatted(categoryName, legalSummary == null ? "" : legalSummary);
+        String userPrompt = "【規則比對已命中】\n" + hitList + "\n\n【檢核全文】\n" + fullText;
+
+        SemanticResult result = llmJsonCaller.call(systemPrompt, userPrompt, LlmOptions.forCheck(),
+                SemanticResult.class, r -&gt; r.findings() != null);
+        return toDetections(fullText, result.findings());
+    }
+
+    /** 驗證每一筆並換成位置。欄位不完整、等級不合法、在原文找不到的都丟棄 */
+    List&lt;Detection&gt; toDetections(String fullText, List&lt;SemanticFinding&gt; findings) {
+        List&lt;Detection&gt; detections = new ArrayList&lt;&gt;();
+        for (SemanticFinding f : findings) {
+            if (f == null || isBlank(f.quote()) || f.quote().length() &gt; 300
+                    || f.riskLevel() == null || !ALLOWED_LEVELS.contains(f.riskLevel())
+                    || isBlank(f.legalBasis()) || isBlank(f.reason())) {
+                continue;
+            }
+            int start = fullText.indexOf(f.quote());
+            if (start &lt; 0) {
+                continue;
+            }
+            detections.add(new Detection(null, Detector.LLM, f.quote(), start, start + f.quote().length(),
+                    RiskLevel.valueOf(f.riskLevel()), cut(f.legalBasis(), 100), cut(f.reason(), 300),
+                    f.suggestion() == null ? null : cut(f.suggestion(), 500)));
+        }
+        return detections;
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() &lt;= max ? s : s.substring(0, max);
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/service/ComplianceChecker.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.example.copycompliance.compliance.engine.ComplianceEngine;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+
+/**
+ * 把「規則比對層」與「語意判斷層」串起來，交給檢核引擎合併。
+ * 這個類別不碰資料庫：規則由呼叫端查好傳入，結果由呼叫端儲存。
+ * 這樣呼叫 LLM（可能要等十幾秒）時，就不會一直佔用資料庫連線。
+ */
+@Component
+public class ComplianceChecker {
+
+    private final ComplianceEngine engine;
+    private final SemanticChecker semanticChecker;
+    private final boolean semanticEnabled;
+
+    public ComplianceChecker(ComplianceEngine engine, SemanticChecker semanticChecker,
+            @Value("${app.compliance.semantic-check-enabled:true}") boolean semanticEnabled) {
+        this.engine = engine;
+        this.semanticChecker = semanticChecker;
+        this.semanticEnabled = semanticEnabled;
+    }
+
+    public List&lt;Detection&gt; check(String fullText, String categoryName, String legalSummary, List&lt;ComplianceRule&gt; rules) {
+        List&lt;Detection&gt; semantic = List.of();
+        if (semanticEnabled) {
+            List&lt;Detection&gt; ruleHits = engine.matchRules(fullText, rules);
+            semantic = semanticChecker.check(fullText, categoryName, legalSummary, ruleHits);
+        }
+        return engine.check(fullText, rules, semantic);
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>LLM 只回傳 <code>quote</code>（原文片段），位置由後端在原文中搜尋；找不到就丟棄，避免 LLM 亂給位置。</li><li><code>countByVersionIds</code> 一次算出多個版本的風險筆數，列表頁不用每列查一次。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="findings"> 我完成這個步驟了</label></section><section class="step" id="review-entity"><div class="step-head"><span class="step-no">步驟 5</span><h2>審核紀錄 Entity</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/review/entity/ReviewAction.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.review.entity;
+
+/** 審核動作：APPROVE 核准、REJECT 退回 */
+public enum ReviewAction {
+    APPROVE, REJECT
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/review/entity/ReviewLog.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.review.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.user.entity.User;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** 審核紀錄（對應資料表 review_logs） */
+@Entity
+@Table(name = "review_logs")
+public class ReviewLog extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "copy_id")
+    private Copy copy;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "reviewer_id")
+    private User reviewer;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private ReviewAction action;
+
+    @Column(length = 500)
+    private String comment;
+
+    protected ReviewLog() {
+    }
+
+    public ReviewLog(Copy copy, User reviewer, ReviewAction action, String comment) {
+        this.copy = copy;
+        this.reviewer = reviewer;
+        this.action = action;
+        this.comment = comment;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public User getReviewer() {
+        return reviewer;
+    }
+
+    public ReviewAction getAction() {
+        return action;
+    }
+
+    public String getComment() {
+        return comment;
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/review/repository/ReviewLogRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.review.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.review.entity.ReviewLog;
+
+public interface ReviewLogRepository extends JpaRepository&lt;ReviewLog, Long&gt; {
+
+    /** 最新的在前面：前端取第一筆當作退回理由 */
+    @EntityGraph(attributePaths = "reviewer")
+    List&lt;ReviewLog&gt; findByCopyIdOrderByIdDesc(Long copyId);
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/common/exception/ForbiddenException.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.common.exception;
+
+/** 角色符合、但不能操作這筆資料（例如採購人員修改別人的文案）（FORBIDDEN） */
+public class ForbiddenException extends ApiException {
+
+    public ForbiddenException(String message) {
+        super(ErrorCode.FORBIDDEN, message);
+    }
+}</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="review-entity"> 我完成這個步驟了</label></section><section class="step" id="repos-dto"><div class="step-head"><span class="step-no">步驟 6</span><h2>Repository 與 DTO</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/repository/CopyRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.copy.entity.CopyStatus;
+
+public interface CopyRepository extends JpaRepository&lt;Copy, Long&gt; {
+
+    /**
+     * 文案列表。status 或 createdById 傳 null 代表「不篩選」。
+     * 採購人員只看自己的文案，所以會傳自己的 id；主管與管理員傳 null。
+     */
+    @EntityGraph(attributePaths = { "product", "createdBy" })
+    @Query("""
+            select c from Copy c
+            where (:status is null or c.status = :status)
+              and (:createdById is null or c.createdBy.id = :createdById)
+            """)
+    Page&lt;Copy&gt; search(@Param("status") CopyStatus status, @Param("createdById") Long createdById, Pageable pageable);
+
+    /** 詳情用：商品、品類、建立者一起查出來 */
+    @EntityGraph(attributePaths = { "product", "product.category", "createdBy" })
+    Optional&lt;Copy&gt; findWithDetailsById(Long id);
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/repository/CopyVersionRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.repository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.copy.entity.CopyVersion;
+
+public interface CopyVersionRepository extends JpaRepository&lt;CopyVersion, Long&gt; {
+
+    Optional&lt;CopyVersion&gt; findByCopyIdAndVersionNo(Long copyId, int versionNo);
+
+    List&lt;CopyVersion&gt; findByCopyIdOrderByVersionNoAsc(Long copyId);
+
+    /** 列表頁：多筆文案的目前版本。用 copyId 與 versionNo 組合查詢太複雜，改成先抓 id 再過濾 */
+    List&lt;CopyVersion&gt; findByCopyIdIn(Collection&lt;Long&gt; copyIds);
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/CopyContentRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.util.List;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** 新增版本的內容：標題、三點賣點、描述 */
+public record CopyContentRequest(
+        @NotBlank(message = "請輸入標題") @Size(max = 100, message = "標題最多 100 字") String title,
+        @NotNull(message = "請輸入賣點") @Size(min = 3, max = 3, message = "賣點必須剛好三點")
+        List&lt;@NotBlank(message = "賣點不可空白") @Size(max = 100, message = "每點賣點最多 100 字") String&gt; bullets,
+        @NotBlank(message = "請輸入描述") String description) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/ImportCopyRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.util.List;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** 匯入廠商現成文案 */
+public record ImportCopyRequest(
+        @NotNull(message = "請選擇商品") Long productId,
+        @NotBlank(message = "請輸入標題") @Size(max = 100, message = "標題最多 100 字") String title,
+        @NotNull(message = "請輸入賣點") @Size(min = 3, max = 3, message = "賣點必須剛好三點")
+        List&lt;@NotBlank(message = "賣點不可空白") @Size(max = 100, message = "每點賣點最多 100 字") String&gt; bullets,
+        @NotBlank(message = "請輸入描述") String description) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/GenerateCopyRequest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import jakarta.validation.constraints.NotNull;
+
+public record GenerateCopyRequest(
+        @NotNull(message = "請選擇商品") Long productId,
+        @NotNull(message = "請選擇模板") Long templateId) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/RiskSummary.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.util.List;
+
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/** 高 / 中 / 提示各幾筆 */
+public record RiskSummary(long high, long medium, long hint) {
+
+    public static final RiskSummary EMPTY = new RiskSummary(0, 0, 0);
+
+    public static RiskSummary of(List&lt;ComplianceFinding&gt; findings) {
+        return new RiskSummary(count(findings, RiskLevel.HIGH), count(findings, RiskLevel.MEDIUM),
+                count(findings, RiskLevel.HINT));
+    }
+
+    private static long count(List&lt;ComplianceFinding&gt; findings, RiskLevel level) {
+        return findings.stream().filter(f -&gt; f.getRiskLevel() == level).count();
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/FindingResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/** 一筆檢核結果。start / end 是 fullText 的 UTF-16 位置，end 不含 */
+public record FindingResponse(Long id, String matchedText, int start, int end, RiskLevel riskLevel,
+        Detector detector, String legalBasis, String reason, String suggestion) {
+
+    public static FindingResponse from(ComplianceFinding f) {
+        return new FindingResponse(f.getId(), f.getMatchedText(), f.getStartPos(), f.getEndPos(), f.getRiskLevel(),
+                f.getDetector(), f.getLegalBasis(), f.getReason(), f.getSuggestion());
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/CheckResult.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.util.List;
+
+/** 檢核結果：摘要、能否送審、各筆結果 */
+public record CheckResult(RiskSummary summary, boolean submittable, List&lt;FindingResponse&gt; findings) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/VersionContent.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.example.copycompliance.copy.entity.CopyVersion;
+
+/** 版本內容。fullText 由後端組好，前端標色直接使用 */
+public record VersionContent(int versionNo, String title, List&lt;String&gt; bullets, String description, String fullText,
+        LocalDateTime createdAt) {
+
+    public static VersionContent from(CopyVersion v) {
+        return new VersionContent(v.getVersionNo(), v.getTitle(), List.copyOf(v.getBullets()), v.getDescription(),
+                v.fullText(), v.getCreatedAt());
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/ReviewLogResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.time.LocalDateTime;
+
+import com.example.copycompliance.review.entity.ReviewAction;
+import com.example.copycompliance.review.entity.ReviewLog;
+
+public record ReviewLogResponse(Long id, String reviewerName, ReviewAction action, String comment,
+        LocalDateTime createdAt) {
+
+    public static ReviewLogResponse from(ReviewLog log) {
+        return new ReviewLogResponse(log.getId(), log.getReviewer().getName(), log.getAction(), log.getComment(),
+                log.getCreatedAt());
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/CopyDetailResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.util.List;
+
+import com.example.copycompliance.copy.entity.CopySource;
+import com.example.copycompliance.copy.entity.CopyStatus;
+
+/**
+ * GET /copies/{id} 的回應（SPEC 7.3）。
+ * check 在狀態 DRAFT 時為 null：代表最新版本還沒檢核完成。
+ */
+public record CopyDetailResponse(Long id, Long productId, String productName, CopySource source, CopyStatus status,
+        VersionContent currentVersion, CheckResult check, List&lt;ReviewLogResponse&gt; reviewLogs) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/CopySummaryResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.time.LocalDateTime;
+
+import com.example.copycompliance.copy.entity.CopySource;
+import com.example.copycompliance.copy.entity.CopyStatus;
+
+/** 文案列表的一列 */
+public record CopySummaryResponse(Long id, Long productId, String productName, CopySource source, CopyStatus status,
+        int currentVersion, String title, String createdByName, LocalDateTime updatedAt, RiskSummary summary) {
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/VersionSummaryResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+/** 版本紀錄的一筆：版本內容與該版本的風險筆數 */
+public record VersionSummaryResponse(VersionContent version, RiskSummary summary) {
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li><code>CopyDetailResponse</code> 的欄位照 SPEC 7.3 的回應範例。</li><li><code>check</code> 在 DRAFT 時為 null，代表最新版本還沒檢核完成。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="repos-dto"> 我完成這個步驟了</label></section><section class="step" id="service"><div class="step-head"><span class="step-no">步驟 7</span><h2>CopyService：分段交易</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/CopyService.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.example.copycompliance.auth.config.CurrentUser;
+import com.example.copycompliance.category.entity.Category;
+import com.example.copycompliance.common.exception.ForbiddenException;
+import com.example.copycompliance.common.exception.InvalidStateException;
+import com.example.copycompliance.common.exception.NotFoundException;
+import com.example.copycompliance.common.exception.ValidationException;
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.repository.ComplianceFindingRepository;
+import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
+import com.example.copycompliance.compliance.service.ComplianceChecker;
+import com.example.copycompliance.copy.dto.CopyContentRequest;
+import com.example.copycompliance.copy.dto.CopyDetailResponse;
+import com.example.copycompliance.copy.dto.GenerateCopyRequest;
+import com.example.copycompliance.copy.dto.GeneratedCopy;
+import com.example.copycompliance.copy.dto.ImportCopyRequest;
+import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.copy.entity.CopySource;
+import com.example.copycompliance.copy.entity.CopyVersion;
+import com.example.copycompliance.copy.repository.CopyRepository;
+import com.example.copycompliance.copy.repository.CopyVersionRepository;
+import com.example.copycompliance.product.entity.Product;
+import com.example.copycompliance.product.repository.ProductRepository;
+import com.example.copycompliance.template.entity.CopyTemplate;
+import com.example.copycompliance.template.repository.CopyTemplateRepository;
+import com.example.copycompliance.user.repository.UserRepository;
+
+/**
+ * 文案的新增、改版與檢核。
+ *
+ * 呼叫 LLM 可能要十幾秒，所以不把整個方法包在一個交易裡，而是用 TransactionTemplate 分段：
+ * 「讀資料（交易）→ 呼叫 LLM（交易外）→ 寫結果（交易）」。
+ */
+@Service
+public class CopyService {
+
+    private final CopyRepository copyRepository;
+    private final CopyVersionRepository versionRepository;
+    private final ComplianceFindingRepository findingRepository;
+    private final ComplianceRuleRepository ruleRepository;
+    private final ProductRepository productRepository;
+    private final CopyTemplateRepository templateRepository;
+    private final UserRepository userRepository;
+    private final CopyGenerator copyGenerator;
+    private final ComplianceChecker complianceChecker;
+    private final CopyQueryService queryService;
+    private final TransactionTemplate tx;
+
+    public CopyService(CopyRepository copyRepository, CopyVersionRepository versionRepository,
+            ComplianceFindingRepository findingRepository, ComplianceRuleRepository ruleRepository,
+            ProductRepository productRepository, CopyTemplateRepository templateRepository,
+            UserRepository userRepository, CopyGenerator copyGenerator, ComplianceChecker complianceChecker,
+            CopyQueryService queryService, TransactionTemplate tx) {
+        this.copyRepository = copyRepository;
+        this.versionRepository = versionRepository;
+        this.findingRepository = findingRepository;
+        this.ruleRepository = ruleRepository;
+        this.productRepository = productRepository;
+        this.templateRepository = templateRepository;
+        this.userRepository = userRepository;
+        this.copyGenerator = copyGenerator;
+        this.complianceChecker = complianceChecker;
+        this.queryService = queryService;
+        this.tx = tx;
+    }
+
+    /** 依商品與模板生成文案，存成第 1 版並自動檢核 */
+    public CopyDetailResponse generate(GenerateCopyRequest request, CurrentUser user) {
+        // 1. 交易內：讀商品與模板，組提示詞
+        CopyGenerator.Prompt prompt = tx.execute(status -&gt; {
+            Product product = findProduct(request.productId());
+            CopyTemplate template = templateRepository.findById(request.templateId())
+                    .orElseThrow(() -&gt; new ValidationException("templateId", "模板不存在"));
+            if (!template.isEnabled() || !template.getCategory().getId().equals(product.getCategory().getId())) {
+                throw new ValidationException("templateId", "模板已停用，或不適用這個商品的品類");
+            }
+            return copyGenerator.buildPrompt(product, template);
+        });
+
+        // 2. 交易外：呼叫 LLM（格式錯誤會重試一次，仍失敗丟 502）
+        GeneratedCopy generated = copyGenerator.generate(prompt);
+
+        // 3. 交易內：存文案與第 1 版
+        Long copyId = tx.execute(status -&gt; createCopy(request.productId(), CopySource.GENERATED, generated.title(),
+                generated.bullets(), generated.description(), request.templateId(), copyGenerator.modelName(),
+                user.id()));
+
+        // 4. 自動檢核
+        return check(copyId, user);
+    }
+
+    /** 匯入廠商文案，存成第 1 版並自動檢核 */
+    public CopyDetailResponse importCopy(ImportCopyRequest r, CurrentUser user) {
+        Long copyId = tx.execute(status -&gt; createCopy(r.productId(), CopySource.IMPORTED, r.title().trim(),
+                r.bullets().stream().map(String::trim).toList(), r.description().trim(), null, null, user.id()));
+        return check(copyId, user);
+    }
+
+    /** 新增版本（不覆寫舊版本），狀態回到 DRAFT，再自動檢核 */
+    public CopyDetailResponse addVersion(Long copyId, CopyContentRequest r, CurrentUser user) {
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            int versionNo = copy.startNewVersion();
+            versionRepository.save(new CopyVersion(copy, versionNo, r.title().trim(),
+                    r.bullets().stream().map(String::trim).toList(), r.description().trim(), null, null));
+        });
+        return check(copyId, user);
+    }
+
+    /** 檢核最新版本：DRAFT → CHECKED */
+    public CopyDetailResponse check(Long copyId, CurrentUser user) {
+        // 1. 交易內：確認狀態，讀出全文、品類與規則
+        CheckInput input = tx.execute(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            copy.getStatus().check(); // 只先確認「現在可以檢核」，狀態最後才真正改變
+            CopyVersion version = currentVersion(copy);
+            Category category = copy.getProduct().getCategory();
+            List&lt;ComplianceRule&gt; rules = ruleRepository.findByCategoryIdAndEnabledTrue(category.getId());
+            return new CheckInput(version.getId(), version.getVersionNo(), version.fullText(), category.getName(),
+                    category.getLegalSummary(), rules);
+        });
+
+        // 2. 交易外：規則比對＋語意判斷（LLM）
+        List&lt;Detection&gt; detections = complianceChecker.check(input.fullText(), input.categoryName(),
+                input.legalSummary(), input.rules());
+
+        // 3. 交易內：存結果、改狀態
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = copyRepository.findById(copyId).orElseThrow();
+            if (copy.getCurrentVersion() != input.versionNo()) {
+                throw new InvalidStateException("檢核期間文案已新增版本，請重新檢核");
+            }
+            CopyVersion version = versionRepository.getReferenceById(input.versionId());
+            findingRepository.deleteByCopyVersionId(input.versionId());
+            for (Detection detection : detections) {
+                findingRepository.save(new ComplianceFinding(version, detection));
+            }
+            copy.markChecked();
+        });
+        return queryService.detail(copyId, user);
+    }
+
+    /** 檢核需要的資料（在交易內讀好，交易外使用） */
+    private record CheckInput(Long versionId, int versionNo, String fullText, String categoryName,
+            String legalSummary, List&lt;ComplianceRule&gt; rules) {
+    }
+
+    private Long createCopy(Long productId, CopySource source, String title, List&lt;String&gt; bullets,
+            String description, Long templateId, String llmModel, Long userId) {
+        Copy copy = copyRepository.save(new Copy(findProduct(productId), source, userRepository.getReferenceById(userId)));
+        versionRepository.save(new CopyVersion(copy, 1, title, bullets, description, templateId, llmModel));
+        return copy.getId();
+    }
+
+    private Product findProduct(Long productId) {
+        return productRepository.findById(productId)
+                .orElseThrow(() -&gt; new ValidationException("productId", "商品不存在"));
+    }
+
+    /** 採購人員只能操作自己的文案，管理員可以操作全部 */
+    private Copy findEditable(Long copyId, CurrentUser user) {
+        Copy copy = copyRepository.findWithDetailsById(copyId)
+                .orElseThrow(() -&gt; new NotFoundException("找不到文案 id=" + copyId));
+        if (!user.isAdmin() &amp;&amp; !copy.isOwnedBy(user.id())) {
+            throw new ForbiddenException("只能操作自己建立的文案");
+        }
+        return copy;
+    }
+
+    private CopyVersion currentVersion(Copy copy) {
+        return versionRepository.findByCopyIdAndVersionNo(copy.getId(), copy.getCurrentVersion())
+                .orElseThrow(() -&gt; new NotFoundException("找不到文案版本"));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>呼叫 LLM 可能要十幾秒，不能一直佔著資料庫連線，所以用 <code>TransactionTemplate</code> 分成「讀資料 → 呼叫 LLM → 寫結果」三段。</li><li>檢核失敗（例如 LLM 回應錯誤）時，新版本已經存好、狀態停在 DRAFT，使用者可以按「重新檢核」。</li><li>採購人員只能操作自己的文案，管理員可以操作全部。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="query"><div class="step-head"><span class="step-no">步驟 8</span><h2>查詢與 Controller</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/CopyQueryService.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.copycompliance.auth.config.CurrentUser;
+import com.example.copycompliance.common.dto.PageResponse;
+import com.example.copycompliance.common.exception.ForbiddenException;
+import com.example.copycompliance.common.exception.NotFoundException;
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.compliance.repository.ComplianceFindingRepository;
+import com.example.copycompliance.compliance.repository.ComplianceFindingRepository.RiskCount;
+import com.example.copycompliance.copy.dto.CheckResult;
+import com.example.copycompliance.copy.dto.CopyDetailResponse;
+import com.example.copycompliance.copy.dto.CopySummaryResponse;
+import com.example.copycompliance.copy.dto.FindingResponse;
+import com.example.copycompliance.copy.dto.ReviewLogResponse;
+import com.example.copycompliance.copy.dto.RiskSummary;
+import com.example.copycompliance.copy.dto.VersionContent;
+import com.example.copycompliance.copy.dto.VersionSummaryResponse;
+import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.copy.entity.CopyStatus;
+import com.example.copycompliance.copy.entity.CopyVersion;
+import com.example.copycompliance.copy.repository.CopyRepository;
+import com.example.copycompliance.copy.repository.CopyVersionRepository;
+import com.example.copycompliance.review.repository.ReviewLogRepository;
+import com.example.copycompliance.user.entity.Role;
+
+/** 文案的查詢（列表、詳情、版本紀錄）。只讀不寫 */
+@Service
+@Transactional(readOnly = true)
+public class CopyQueryService {
+
+    private final CopyRepository copyRepository;
+    private final CopyVersionRepository versionRepository;
+    private final ComplianceFindingRepository findingRepository;
+    private final ReviewLogRepository reviewLogRepository;
+
+    public CopyQueryService(CopyRepository copyRepository, CopyVersionRepository versionRepository,
+            ComplianceFindingRepository findingRepository, ReviewLogRepository reviewLogRepository) {
+        this.copyRepository = copyRepository;
+        this.versionRepository = versionRepository;
+        this.findingRepository = findingRepository;
+        this.reviewLogRepository = reviewLogRepository;
+    }
+
+    /** 列表：採購人員只看到自己的文案；主管與管理員看到全部 */
+    public PageResponse&lt;CopySummaryResponse&gt; list(CopyStatus status, int page, int size, CurrentUser user) {
+        Long createdById = user.role() == Role.BUYER ? user.id() : null;
+        Page&lt;Copy&gt; copies = copyRepository.search(status, createdById,
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
+
+        // 找出每筆文案的「目前版本」
+        List&lt;Long&gt; copyIds = copies.getContent().stream().map(Copy::getId).toList();
+        Map&lt;Long, CopyVersion&gt; currentVersions = new HashMap&lt;&gt;();
+        if (!copyIds.isEmpty()) {
+            for (CopyVersion v : versionRepository.findByCopyIdIn(copyIds)) {
+                if (v.getVersionNo() == v.getCopy().getCurrentVersion()) {
+                    currentVersions.put(v.getCopy().getId(), v);
+                }
+            }
+        }
+        Map&lt;Long, RiskSummary&gt; summaries = summariesOf(
+                currentVersions.values().stream().map(CopyVersion::getId).toList());
+
+        return PageResponse.from(copies, copy -&gt; {
+            CopyVersion version = currentVersions.get(copy.getId());
+            return new CopySummaryResponse(copy.getId(), copy.getProduct().getId(), copy.getProduct().getName(),
+                    copy.getSource(), copy.getStatus(), copy.getCurrentVersion(),
+                    version == null ? null : version.getTitle(), copy.getCreatedBy().getName(), copy.getUpdatedAt(),
+                    version == null ? RiskSummary.EMPTY : summaries.getOrDefault(version.getId(), RiskSummary.EMPTY));
+        });
+    }
+
+    /** 詳情：最新版本、檢核結果、審核紀錄 */
+    public CopyDetailResponse detail(Long copyId, CurrentUser user) {
+        Copy copy = findViewable(copyId, user);
+        CopyVersion version = versionRepository.findByCopyIdAndVersionNo(copyId, copy.getCurrentVersion())
+                .orElseThrow(() -&gt; new NotFoundException("找不到文案版本"));
+
+        CheckResult check = null;
+        if (copy.getStatus() != CopyStatus.DRAFT) {
+            List&lt;ComplianceFinding&gt; findings = findingRepository.findByCopyVersionIdOrderByStartPosAsc(version.getId());
+            RiskSummary summary = RiskSummary.of(findings);
+            boolean submittable = copy.getStatus() == CopyStatus.CHECKED &amp;&amp; summary.high() == 0;
+            check = new CheckResult(summary, submittable, findings.stream().map(FindingResponse::from).toList());
+        }
+        List&lt;ReviewLogResponse&gt; logs = reviewLogRepository.findByCopyIdOrderByIdDesc(copyId).stream()
+                .map(ReviewLogResponse::from).toList();
+
+        return new CopyDetailResponse(copy.getId(), copy.getProduct().getId(), copy.getProduct().getName(),
+                copy.getSource(), copy.getStatus(), VersionContent.from(version), check, logs);
+    }
+
+    /** 所有版本（舊到新），附各版本的風險筆數 */
+    public List&lt;VersionSummaryResponse&gt; versions(Long copyId, CurrentUser user) {
+        findViewable(copyId, user);
+        List&lt;CopyVersion&gt; versions = versionRepository.findByCopyIdOrderByVersionNoAsc(copyId);
+        Map&lt;Long, RiskSummary&gt; summaries = summariesOf(versions.stream().map(CopyVersion::getId).toList());
+        return versions.stream()
+                .map(v -&gt; new VersionSummaryResponse(VersionContent.from(v),
+                        summaries.getOrDefault(v.getId(), RiskSummary.EMPTY)))
+                .toList();
+    }
+
+    private Copy findViewable(Long copyId, CurrentUser user) {
+        Copy copy = copyRepository.findWithDetailsById(copyId)
+                .orElseThrow(() -&gt; new NotFoundException("找不到文案 id=" + copyId));
+        if (user.role() == Role.BUYER &amp;&amp; !copy.isOwnedBy(user.id())) {
+            throw new ForbiddenException("只能查看自己建立的文案");
+        }
+        return copy;
+    }
+
+    /** 版本 id → 風險筆數 */
+    private Map&lt;Long, RiskSummary&gt; summariesOf(List&lt;Long&gt; versionIds) {
+        if (versionIds.isEmpty()) {
+            return Map.of();
+        }
+        Map&lt;Long, List&lt;RiskCount&gt;&gt; grouped = findingRepository.countByVersionIds(versionIds).stream()
+                .collect(Collectors.groupingBy(RiskCount::getVersionId));
+        Map&lt;Long, RiskSummary&gt; result = new HashMap&lt;&gt;();
+        grouped.forEach((versionId, counts) -&gt; result.put(versionId, new RiskSummary(
+                totalOf(counts, RiskLevel.HIGH), totalOf(counts, RiskLevel.MEDIUM), totalOf(counts, RiskLevel.HINT))));
+        return result;
+    }
+
+    private static long totalOf(List&lt;RiskCount&gt; counts, RiskLevel level) {
+        return counts.stream().filter(c -&gt; c.getRiskLevel() == level).mapToLong(RiskCount::getTotal).sum();
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/controller/CopyController.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.copycompliance.auth.config.CurrentUser;
+import com.example.copycompliance.common.dto.PageResponse;
+import com.example.copycompliance.copy.dto.CopyContentRequest;
+import com.example.copycompliance.copy.dto.CopyDetailResponse;
+import com.example.copycompliance.copy.dto.CopySummaryResponse;
+import com.example.copycompliance.copy.dto.GenerateCopyRequest;
+import com.example.copycompliance.copy.dto.ImportCopyRequest;
+import com.example.copycompliance.copy.dto.VersionSummaryResponse;
+import com.example.copycompliance.copy.entity.CopyStatus;
+import com.example.copycompliance.copy.service.CopyQueryService;
+import com.example.copycompliance.copy.service.CopyService;
+
+import jakarta.validation.Valid;
+
+/** 文案 API（SPEC 7.2）。送審、審核、匯出在 ReviewController */
+@RestController
+@RequestMapping("/api/v1/copies")
+public class CopyController {
+
+    private final CopyService copyService;
+    private final CopyQueryService queryService;
+
+    public CopyController(CopyService copyService, CopyQueryService queryService) {
+        this.copyService = copyService;
+        this.queryService = queryService;
+    }
+
+    @GetMapping
+    public PageResponse&lt;CopySummaryResponse&gt; list(@RequestParam(required = false) CopyStatus status,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal Jwt jwt) {
+        return queryService.list(status, page, Math.min(size, 100), CurrentUser.from(jwt));
+    }
+
+    @GetMapping("/{id}")
+    public CopyDetailResponse detail(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return queryService.detail(id, CurrentUser.from(jwt));
+    }
+
+    @GetMapping("/{id}/versions")
+    public List&lt;VersionSummaryResponse&gt; versions(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return queryService.versions(id, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/generate")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse generate(@Valid @RequestBody GenerateCopyRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return copyService.generate(request, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse importCopy(@Valid @RequestBody ImportCopyRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return copyService.importCopy(request, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/check")
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse check(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return copyService.check(id, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/versions")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse addVersion(@PathVariable Long id, @Valid @RequestBody CopyContentRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return copyService.addVersion(id, request, CurrentUser.from(jwt));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>採購人員的列表只看到自己的文案；主管與管理員看到全部。</li><li><code>submittable</code> = 狀態 CHECKED 且沒有 HIGH。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="query"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 9</span><h2>整合測試</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/support/CopyTestHelper.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.support;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import com.jayway.jsonpath.JsonPath;
+
+/** 整合測試共用：建立商品、匯入文案 */
+public final class CopyTestHelper {
+
+    private CopyTestHelper() {
+    }
+
+    public static int createProduct(MockMvc mockMvc, RequestPostProcessor user) throws Exception {
+        String body = mockMvc.perform(post("/api/v1/products").with(user)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "categoryId": 1, "name": "冷泡烏龍茶包", "sellingPoints": ["冷泡 4 小時"], "channel": "電商" }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    /** 匯入文案，回傳 copy id。bullets 固定三點 */
+    public static int importCopy(MockMvc mockMvc, RequestPostProcessor user, int productId, String title,
+            String description) throws Exception {
+        String body = mockMvc.perform(post("/api/v1/copies/import").with(user)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "productId": %d, "title": "%s", "bullets": ["清香回甘", "冷熱皆宜", "方便攜帶"],
+                          "description": "%s" }
+                        """.formatted(productId, title, description)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/copy/CopyApiTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.example.copycompliance.llm.LlmClient;
+import com.example.copycompliance.support.CopyTestHelper;
+import com.example.copycompliance.support.TestUsers;
+
+/**
+ * 文案流程整合測試。LlmClient 用 @MockitoBean 換成假的：
+ * 系統提示詞含「撰寫助理」時回傳生成結果，含「檢核助理」時回傳語意判斷結果。
+ * 這裡沒有加 @Transactional，因為 CopyService 自己分段開交易。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class CopyApiTest {
+
+    private static final String NO_FINDINGS = "{\"findings\": []}";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private LlmClient llmClient;
+
+    private int productId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        when(llmClient.modelName()).thenReturn("test-model");
+        when(llmClient.chat(contains("檢核助理"), anyString(), any())).thenReturn(NO_FINDINGS);
+        productId = CopyTestHelper.createProduct(mockMvc, TestUsers.buyer());
+    }
+
+    @Test
+    @DisplayName("匯入違規文案：自動檢核，標出 HIGH，不可送審，位置指向 fullText")
+    void importAndCheck() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "每天喝幫你降血壓");
+
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CHECKED"))
+                .andExpect(jsonPath("$.source").value("IMPORTED"))
+                .andExpect(jsonPath("$.currentVersion.fullText").value("冷泡烏龍\n清香回甘\n冷熱皆宜\n方便攜帶\n每天喝幫你降血壓"))
+                .andExpect(jsonPath("$.check.summary.high").value(1))
+                .andExpect(jsonPath("$.check.submittable").value(false))
+                .andExpect(jsonPath("$.check.findings[0].matchedText").value("降血壓"))
+                .andExpect(jsonPath("$.check.findings[0].start").value(25))
+                .andExpect(jsonPath("$.check.findings[0].end").value(28))
+                .andExpect(jsonPath("$.check.findings[0].detector").value("RULE"))
+                .andExpect(jsonPath("$.check.findings[0].legalBasis").value("準則第 5 條第 1 款"));
+    }
+
+    @Test
+    @DisplayName("語意判斷層的結果會合併進來；quote 找不到的結果會被丟棄")
+    void semanticFindings() throws Exception {
+        when(llmClient.chat(contains("檢核助理"), anyString(), any())).thenReturn("""
+                {"findings": [
+                  {"quote": "喝完整個人都輕盈", "riskLevel": "MEDIUM", "legalBasis": "準則第 4 條", "reason": "暗示減重", "suggestion": "喝起來清爽"},
+                  {"quote": "文案裡沒有這句", "riskLevel": "HIGH", "legalBasis": "x", "reason": "x", "suggestion": "x"}
+                ]}""");
+
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "喝完整個人都輕盈");
+
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.check.findings.length()").value(1))
+                .andExpect(jsonPath("$.check.findings[0].detector").value("LLM"))
+                .andExpect(jsonPath("$.check.submittable").value(true));
+    }
+
+    @Test
+    @DisplayName("新增版本不覆寫舊版本，重新檢核後高風險消失")
+    void addVersion() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "幫你降血壓");
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/versions").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "title": "冷泡烏龍", "bullets": ["清香回甘", "冷熱皆宜", "方便攜帶"], "description": "清爽順口" }
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(2))
+                .andExpect(jsonPath("$.status").value("CHECKED"))
+                .andExpect(jsonPath("$.check.submittable").value(true));
+
+        mockMvc.perform(get("/api/v1/copies/" + copyId + "/versions").with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].version.description").value("幫你降血壓"))
+                .andExpect(jsonPath("$[0].summary.high").value(1))
+                .andExpect(jsonPath("$[1].summary.high").value(0));
+    }
+
+    @Test
+    @DisplayName("生成文案：依模板呼叫 LLM，存成 GENERATED 第 1 版並自動檢核")
+    void generate() throws Exception {
+        when(llmClient.chat(contains("撰寫助理"), anyString(), any())).thenReturn("""
+                {"title": "冷泡烏龍茶包", "bullets": ["清香", "回甘", "方便"], "description": "最佳的夏日飲品"}""");
+
+        mockMvc.perform(post("/api/v1/copies/generate").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"productId\": %d, \"templateId\": 1 }".formatted(productId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.source").value("GENERATED"))
+                .andExpect(jsonPath("$.status").value("CHECKED"))
+                .andExpect(jsonPath("$.check.summary.hint").value(1));
+    }
+
+    @Test
+    @DisplayName("檢核時 LLM 回應格式錯誤：回傳 502，文案停在 DRAFT，之後可以重新檢核")
+    void llmFailureKeepsDraft() throws Exception {
+        when(llmClient.chat(contains("檢核助理"), anyString(), any())).thenReturn("壞掉的回應");
+
+        mockMvc.perform(post("/api/v1/copies/import").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "productId": %d, "title": "t", "bullets": ["a", "b", "c"], "description": "d" }
+                        """.formatted(productId)))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("LLM_BAD_RESPONSE"));
+
+        String list = mockMvc.perform(get("/api/v1/copies?status=DRAFT").with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.content[0].status").value("DRAFT"))
+                .andReturn().getResponse().getContentAsString();
+        int copyId = com.jayway.jsonpath.JsonPath.read(list, "$.content[0].id");
+
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.check").doesNotExist());
+
+        when(llmClient.chat(contains("檢核助理"), anyString(), any())).thenReturn(NO_FINDINGS);
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/check").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CHECKED"));
+    }
+
+    @Test
+    @DisplayName("已檢核的文案不能再檢核（409）；採購人員不能看別人的文案（403）")
+    void stateAndOwnership() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.admin(), productId, "冷泡烏龍", "清爽");
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/check").with(TestUsers.admin()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.reviewer()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("賣點不是三點時回傳 VALIDATION_ERROR")
+    void bulletsMustBeThree() throws Exception {
+        mockMvc.perform(post("/api/v1/copies/import").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        { "productId": %d, "title": "t", "bullets": ["a"], "description": "d" }
+                        """.formatted(productId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.bullets").value("賣點必須剛好三點"));
+    }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>用 <code>@MockitoBean</code> 換掉 <code>LlmClient</code>，依系統提示詞回傳不同的假結果。</li><li>驗證位置：「降血壓」在 fullText 的 25～28（標題與三點賣點加上換行共 25 個字）。</li><li><code>ProductApiTest</code> 原本檢查商品總數為 1，現在其他測試也會建立商品，所以拿掉那一行。</li></ul></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test</code></pre></figure><div class="box check"><span class="label">檢查點</span><p>全部通過。</p></div><label class="done-toggle"><input type="checkbox" data-step="test"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 10</span><h2>實際跑一次</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew bootRun
+# 另一個終端機：登入取得 token 後匯入一篇文案
+curl -s localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"buyer@example.com","password":"buyer123"}'</code></pre></figure>
+<p>用 Swagger UI 依序呼叫 <code>POST /products</code>、<code>POST /copies/import</code>（描述寫「每天一杯控制血壓」），再 <code>GET /copies/{id}</code>。</p>
+<div class="box check"><span class="label">檢查點</span><p>狀態 <code>CHECKED</code>，<code>check.findings</code> 有一筆 HIGH「控制血壓」，<code>submittable</code> 為 false。</p></div><label class="done-toggle"><input type="checkbox" data-step="run"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 11</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/copies
+git add .
+git commit -m "feat: 文案版本、狀態機與檢核流程"
+git push -u origin feature/copies</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch11-backend-llm.html"><small>上一章・後端</small>第 11 章 LlmClient、文案生成與匯入</a><a class="next" href="ch13-frontend-copy-editor.html"><small>下一章・前端</small>第 13 章 新增文案與文案編輯器</a></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>
