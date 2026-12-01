@@ -1233,11 +1233,9 @@ export class TemplateListComponent implements OnInit {
     &lt;tr mat-header-row *matHeaderRowDef="displayedColumns"&gt;&lt;/tr&gt;
     &lt;tr mat-row *matRowDef="let row; columns: displayedColumns"&gt;&lt;/tr&gt;
   &lt;/table&gt;
-&lt;/div&gt;</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="templates"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由與建置設定</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+&lt;/div&gt;</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="templates"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由與建置設定</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
-import { authGuard, homePathOf, roleGuard } from './core/auth/auth.guards';
-import { AuthService } from './core/auth/auth.service';
+import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
 
 /**
@@ -1260,7 +1258,8 @@ export const routes: Routes = [
         // 首頁依角色導向：BUYER、ADMIN → 我的文案；REVIEWER → 待審核
         path: '',
         pathMatch: 'full',
-        redirectTo: () =&gt; homePathOf(inject(AuthService).user()!.role),
+        canActivate: [homeRedirectGuard],
+        children: [],
       },
       {
         path: 'products',

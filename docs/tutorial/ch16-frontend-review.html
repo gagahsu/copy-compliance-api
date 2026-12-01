@@ -830,11 +830,9 @@ h2 {
   margin-top: 24px;
   padding-top: 12px;
   border-top: 1px solid #ddd;
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>重用第 10 章的標色元件與第 13 章的檢核結果清單（readonly）。</li><li>退回用第 10 章的確認對話框，<code>requireReason: true</code>；按取消時對話框回傳 undefined，不送出。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="page"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>重用第 10 章的標色元件與第 13 章的檢核結果清單（readonly）。</li><li>退回用第 10 章的確認對話框，<code>requireReason: true</code>；按取消時對話框回傳 undefined，不送出。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="page"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
-import { authGuard, homePathOf, roleGuard } from './core/auth/auth.guards';
-import { AuthService } from './core/auth/auth.service';
+import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
 
 /**
@@ -857,7 +855,8 @@ export const routes: Routes = [
         // 首頁依角色導向：BUYER、ADMIN → 我的文案；REVIEWER → 待審核
         path: '',
         pathMatch: 'full',
-        redirectTo: () =&gt; homePathOf(inject(AuthService).user()!.role),
+        canActivate: [homeRedirectGuard],
+        children: [],
       },
       {
         path: 'products',

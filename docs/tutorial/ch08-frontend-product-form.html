@@ -789,11 +789,9 @@ export class ProductFormComponent implements OnInit {
   border-radius: 8px;
   background: #eef3ff;
   max-width: 640px;
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>賣點用 <code>FormArray</code>：可以 <code>push</code>、<code>removeAt</code>，最多 5 點。</li><li>通路選項 = 該品類「啟用中模板」的通路，換品類時重新載入；前端不寫死任何通路或品類。</li><li>新增與編輯共用同一個元件，用網址有沒有 <code>:id</code> 判斷。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="form"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由與共用樣式</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>賣點用 <code>FormArray</code>：可以 <code>push</code>、<code>removeAt</code>，最多 5 點。</li><li>通路選項 = 該品類「啟用中模板」的通路，換品類時重新載入；前端不寫死任何通路或品類。</li><li>新增與編輯共用同一個元件，用網址有沒有 <code>:id</code> 判斷。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="form"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由與共用樣式</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
-import { authGuard, homePathOf, roleGuard } from './core/auth/auth.guards';
-import { AuthService } from './core/auth/auth.service';
+import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
 
 /**
@@ -816,7 +814,8 @@ export const routes: Routes = [
         // 首頁依角色導向：BUYER、ADMIN → 我的文案；REVIEWER → 待審核
         path: '',
         pathMatch: 'full',
-        redirectTo: () =&gt; homePathOf(inject(AuthService).user()!.role),
+        canActivate: [homeRedirectGuard],
+        children: [],
       },
       {
         path: 'products',

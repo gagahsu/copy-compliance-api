@@ -1325,11 +1325,9 @@ export class CopyListComponent implements OnInit {
 .tip {
   color: #5f6368;
   font-size: 14px;
-}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
-import { authGuard, homePathOf, roleGuard } from './core/auth/auth.guards';
-import { AuthService } from './core/auth/auth.service';
+import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
 
 /**
@@ -1352,7 +1350,8 @@ export const routes: Routes = [
         // 首頁依角色導向：BUYER、ADMIN → 我的文案；REVIEWER → 待審核
         path: '',
         pathMatch: 'full',
-        redirectTo: () =&gt; homePathOf(inject(AuthService).user()!.role),
+        canActivate: [homeRedirectGuard],
+        children: [],
       },
       {
         path: 'products',

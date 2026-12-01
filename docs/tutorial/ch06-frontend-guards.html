@@ -326,10 +326,22 @@ export function roleGuard(roles: Role[]): CanActivateFn {
   };
 }
 
+/**
+ * 首頁依角色導向。不用 redirectTo 是因為 Router 會先處理 redirect 才跑 guard，
+ * 那時重新整理後的 user 還沒載入（signal 是 null）；guard 可以等 ensureUser() 完成。
+ */
+export const homeRedirectGuard: CanActivateFn = () =&gt; {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth
+    .ensureUser()
+    .pipe(map((user) =&gt; router.parseUrl(user ? homePathOf(user.role) : '/login')));
+};
+
 /** 各角色登入後的首頁（前端 SPEC 第 2 節） */
 export function homePathOf(role: Role): string {
   return role === 'REVIEWER' ? '/review' : '/copies';
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Angular 19 用函式寫守衛（<code>CanActivateFn</code>），不用再寫 class。</li><li>回傳 <code>UrlTree</code> 代表「改導到這個網址」。</li><li>守衛只是讓畫面體驗更好，真正的權限由後端的 <code>@PreAuthorize</code> 決定。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="guards"> 我完成這個步驟了</label></section><section class="step" id="layout"><div class="step-head"><span class="step-no">步驟 2</span><h2>外框與選單</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/layout/menu.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Role } from '../api/models';
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>Angular 19 用函式寫守衛（<code>CanActivateFn</code>），不用再寫 class。</li><li>回傳 <code>UrlTree</code> 代表「改導到這個網址」。</li><li>為什麼首頁導向不用 <code>redirectTo</code>？Router 會<b>先處理 redirect、再跑 guard</b>。重新整理頁面後 <code>user</code> signal 還是 null（<code>authGuard</code> 還沒呼叫 <code>ensureUser()</code>），這時讀 <code>user()!.role</code> 會出現 <code>Cannot read properties of null (reading 'role')</code>。改用 guard 就能等使用者載入完再導向。</li><li>守衛只是讓畫面體驗更好，真正的權限由後端的 <code>@PreAuthorize</code> 決定。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="guards"> 我完成這個步驟了</label></section><section class="step" id="layout"><div class="step-head"><span class="step-no">步驟 2</span><h2>外框與選單</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/layout/menu.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Role } from '../api/models';
 
 /** 側邊選單項目與可以看到的角色（前端 SPEC 第 2 節） */
 export interface MenuItem {
@@ -488,11 +500,9 @@ import { RouterLink } from '@angular/router';
     &lt;a mat-stroked-button routerLink="/admin/categories"&gt;前往品類維護&lt;/a&gt;
   `,
 })
-export class NotFoundComponent {}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>內容很短的元件可以把樣板直接寫在 <code>template</code>，不用另開 html 檔。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="pages"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 4</span><h2>重新整理路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（改寫）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+export class NotFoundComponent {}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>內容很短的元件可以把樣板直接寫在 <code>template</code>，不用另開 html 檔。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="pages"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 4</span><h2>重新整理路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（改寫）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
-import { authGuard, homePathOf, roleGuard } from './core/auth/auth.guards';
-import { AuthService } from './core/auth/auth.service';
+import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
 
 /**
@@ -515,7 +525,8 @@ export const routes: Routes = [
         // 首頁依角色導向：BUYER、ADMIN → 我的文案；REVIEWER → 待審核
         path: '',
         pathMatch: 'full',
-        redirectTo: () =&gt; homePathOf(inject(AuthService).user()!.role),
+        canActivate: [homeRedirectGuard],
+        children: [],
       },
       {
         path: 'admin/categories',
@@ -548,12 +559,12 @@ import { RouterOutlet } from '@angular/router';
 })
 export class AppComponent {}</code></pre></figure>
 <p>刪除 <code>app.component.html</code> 與 <code>app.component.scss</code>：標題列已經搬到 LayoutComponent。</p>
-<div class="box note"><span class="label">重點</span><ul class="plain"><li>登入頁在外框之外；其他頁面放在 LayoutComponent 的 children，先經過 <code>authGuard</code>。</li><li>首頁用 <code>redirectTo</code> 函式依角色導向（Angular 18 起支援）。</li><li><code>**</code> 放最後：前面都沒對到才顯示「找不到頁面」。</li></ul></div><div class="box warn"><span class="label">注意</span><p>這一章結束時，採購人員的首頁 <code>/copies</code> 還沒做（第 13 章），所以會看到「找不到頁面」，這是正常的。</p></div><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 5</span><h2>測試</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/auth/auth.guards.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>登入頁在外框之外；其他頁面放在 LayoutComponent 的 children，先經過 <code>authGuard</code>。</li><li>首頁用 <code>homeRedirectGuard</code> 依角色導向，路由本身沒有元件，所以寫 <code>children: []</code>。</li><li><code>**</code> 放最後：前面都沒對到才顯示「找不到頁面」。</li></ul></div><div class="box warn"><span class="label">注意</span><p>這一章結束時，採購人員的首頁 <code>/copies</code> 還沒做（第 13 章），所以會看到「找不到頁面」，這是正常的。</p></div><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 5</span><h2>測試</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/auth/auth.guards.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable, firstValueFrom, of } from 'rxjs';
 
 import { User } from '../api/models';
-import { authGuard, homePathOf, roleGuard } from './auth.guards';
+import { authGuard, homePathOf, homeRedirectGuard, roleGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('路由守衛', () =&gt; {
@@ -596,6 +607,20 @@ describe('路由守衛', () =&gt; {
     expect(homePathOf('BUYER')).toBe('/copies');
     expect(homePathOf('REVIEWER')).toBe('/review');
     expect(homePathOf('ADMIN')).toBe('/copies');
+  });
+
+  it('首頁導向：沒登入導向 /login', async () =&gt; {
+    loginAs(null);
+    const result = await run(homeRedirectGuard);
+    expect(result.toString()).toBe('/login');
+  });
+
+  it('首頁導向：依角色導向各自的首頁', async () =&gt; {
+    loginAs({ id: 1, name: '採購', email: 'b@example.com', role: 'BUYER' });
+    expect((await run(homeRedirectGuard)).toString()).toBe('/copies');
+
+    loginAs({ id: 2, name: '主管', email: 'r@example.com', role: 'REVIEWER' });
+    expect((await run(homeRedirectGuard)).toString()).toBe('/review');
   });
 });</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/core/layout/layout.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
