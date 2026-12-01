@@ -316,7 +316,7 @@ CREATE TABLE compliance_rules (
 <figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V7__seed_food_rules.sql（節錄）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 食品品類的第一批規則（依認定準則第 4、5 條與衛福部 Q&amp;A 例句整理，POC 節錄）。
 -- 規則是資料：新增或修改規則請新增 migration，或從後台維護，不要改 Java 程式。
 -- 注意：檢核結果僅供風險提示，不構成法律意見。
--- suggestion 若寫成「改為「詞句」」的格式，前端會提供「採用建議」直接替換；其他寫法前端提供「複製建議」。
+-- suggestion 若寫成「改為「詞句」」的格式，前端會提供「採用建議」直接替換；其他寫法前端提供「修改這裡」，並把「」裡的例句做成可點選的替換按鈕。
 -- pattern 不要使用反斜線：MySQL 字串裡的反斜線會被當成跳脫字元。
 INSERT INTO compliance_rules (category_id, rule_code, match_type, pattern, risk_level, legal_basis, reason, suggestion, enabled, created_at, updated_at) VALUES
 ((SELECT id FROM categories WHERE code = 'FOOD'), 'FD-MED-001', 'REGEX', '(降低|降|控制|穩定|調節)(血壓|血糖|血脂|膽固醇|尿酸)', 'HIGH', '準則第 5 條第 1 款', '宣稱改善特定生理指標，涉及預防或改善疾病，屬醫療效能', '改為描述風味或食用情境，例如「清爽好入口，適合日常搭配」', TRUE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)),
