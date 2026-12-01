@@ -21,7 +21,8 @@ import jakarta.persistence.Table;
 
 /**
  * 文案版本（對應資料表 copy_versions）。
- * 建立後內容不再改變（沒有任何修改方法），每次修改文案都新增一個版本。
+ * 建立後文案內容不再改變，每次修改文案都新增一個版本。
+ * 唯一的例外是 imagePrompt：它是依這個版本另外產生的附加資料，不是文案內容，可以重新產生。
  */
 @Entity
 @Table(name = "copy_versions")
@@ -54,6 +55,10 @@ public class CopyVersion extends BaseEntity {
 
     @Column(name = "llm_model", length = 100)
     private String llmModel;
+
+    /** 依這個版本產生的商品圖 prompt；還沒產生時為 null */
+    @Column(name = "image_prompt", columnDefinition = "TEXT")
+    private String imagePrompt;
 
     protected CopyVersion() {
     }
@@ -104,5 +109,14 @@ public class CopyVersion extends BaseEntity {
 
     public String getLlmModel() {
         return llmModel;
+    }
+
+    public String getImagePrompt() {
+        return imagePrompt;
+    }
+
+    /** 存入（或覆蓋）圖片 prompt。不影響文案內容與檢核結果 */
+    public void attachImagePrompt(String imagePrompt) {
+        this.imagePrompt = imagePrompt;
     }
 }

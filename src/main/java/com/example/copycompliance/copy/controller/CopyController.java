@@ -86,4 +86,11 @@ public class CopyController {
             @AuthenticationPrincipal Jwt jwt) {
         return copyService.addVersion(id, request, CurrentUser.from(jwt));
     }
+
+    /** 依核准的定稿產生圖文商品圖的圖片 prompt（僅 APPROVED） */
+    @PostMapping("/{id}/image-prompt")
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse imagePrompt(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return copyService.generateImagePrompt(id, CurrentUser.from(jwt));
+    }
 }

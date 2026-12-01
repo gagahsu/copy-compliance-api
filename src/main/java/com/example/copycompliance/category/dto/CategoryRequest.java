@@ -12,5 +12,6 @@ public record CategoryRequest(
         @NotBlank(message = "請輸入名稱") @Size(max = 50, message = "名稱最多 50 字") String name,
         String legalSummary,
         String brandGuide,
+        String imageStyleGuide,
         boolean enabled) {
 }

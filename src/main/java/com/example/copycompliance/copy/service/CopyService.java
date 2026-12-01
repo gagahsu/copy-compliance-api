@@ -24,6 +24,7 @@ import com.example.copycompliance.copy.dto.GeneratedCopy;
 import com.example.copycompliance.copy.dto.ImportCopyRequest;
 import com.example.copycompliance.copy.entity.Copy;
 import com.example.copycompliance.copy.entity.CopySource;
+import com.example.copycompliance.copy.entity.CopyStatus;
 import com.example.copycompliance.copy.entity.CopyVersion;
 import com.example.copycompliance.copy.repository.CopyRepository;
 import com.example.copycompliance.copy.repository.CopyVersionRepository;
@@ -50,6 +51,7 @@ public class CopyService {
     private final CopyTemplateRepository templateRepository;
     private final UserRepository userRepository;
     private final CopyGenerator copyGenerator;
+    private final ImagePromptGenerator imagePromptGenerator;
     private final ComplianceChecker complianceChecker;
     private final CopyQueryService queryService;
     private final TransactionTemplate tx;
@@ -57,8 +59,8 @@ public class CopyService {
     public CopyService(CopyRepository copyRepository, CopyVersionRepository versionRepository,
             ComplianceFindingRepository findingRepository, ComplianceRuleRepository ruleRepository,
             ProductRepository productRepository, CopyTemplateRepository templateRepository,
-            UserRepository userRepository, CopyGenerator copyGenerator, ComplianceChecker complianceChecker,
-            CopyQueryService queryService, TransactionTemplate tx) {
+            UserRepository userRepository, CopyGenerator copyGenerator, ImagePromptGenerator imagePromptGenerator,
+            ComplianceChecker complianceChecker, CopyQueryService queryService, TransactionTemplate tx) {
         this.copyRepository = copyRepository;
         this.versionRepository = versionRepository;
         this.findingRepository = findingRepository;
@@ -67,6 +69,7 @@ public class CopyService {
         this.templateRepository = templateRepository;
         this.userRepository = userRepository;
         this.copyGenerator = copyGenerator;
+        this.imagePromptGenerator = imagePromptGenerator;
         this.complianceChecker = complianceChecker;
         this.queryService = queryService;
         this.tx = tx;
@@ -146,6 +149,42 @@ public class CopyService {
             copy.markChecked();
         });
         return queryService.detail(copyId, user);
+    }
+
+    /**
+     * 依核准的定稿產生圖文商品圖的圖片 prompt，存在該版本上。
+     * 圖片會直接放標題與賣點，所以只有 APPROVED（已檢核且主管核准）才能產生；不改變文案狀態。
+     */
+    public CopyDetailResponse generateImagePrompt(Long copyId, CurrentUser user) {
+        // 1. 交易內：確認已核准，讀定稿與品類，組提示詞
+        ImagePromptInput input = tx.execute(status -> {
+            Copy copy = findEditable(copyId, user);
+            if (copy.getStatus() != CopyStatus.APPROVED) {
+                throw new InvalidStateException("文案核准後才能產生圖文 prompt");
+            }
+            CopyVersion version = currentVersion(copy);
+            Product product = copy.getProduct();
+            return new ImagePromptInput(version.getId(), version.getVersionNo(),
+                    imagePromptGenerator.buildPrompt(product.getCategory(), product.getName(), version.getTitle(),
+                            version.getBullets(), version.fullText()));
+        });
+
+        // 2. 交易外：呼叫 LLM
+        String imagePrompt = imagePromptGenerator.generate(input.prompt());
+
+        // 3. 交易內：存到版本上
+        tx.executeWithoutResult(status -> {
+            Copy copy = copyRepository.findById(copyId).orElseThrow();
+            if (copy.getCurrentVersion() != input.versionNo()) {
+                throw new InvalidStateException("產生期間文案已新增版本，請重新產生");
+            }
+            versionRepository.findById(input.versionId()).orElseThrow().attachImagePrompt(imagePrompt);
+        });
+        return queryService.detail(copyId, user);
+    }
+
+    /** 產生圖片 prompt 需要的資料（在交易內讀好，交易外使用） */
+    private record ImagePromptInput(Long versionId, int versionNo, ImagePromptGenerator.Prompt prompt) {
     }
 
     /** 檢核需要的資料（在交易內讀好，交易外使用） */

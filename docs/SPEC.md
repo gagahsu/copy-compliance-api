@@ -58,6 +58,7 @@ MySQL 8
 | name | VARCHAR(50) | 顯示名稱 |
 | legal_summary | TEXT | 給 LLM 語意判斷用的法規摘要 |
 | brand_guide | TEXT | 品牌語氣規範（語氣、字數、禁用詞） |
+| image_style_guide | TEXT NULL | 圖片風格規範（背景、光線、構圖、文字排版、禁止元素），產生圖文 prompt 用 |
 | enabled | BOOLEAN | |
 
 ### users 使用者
@@ -119,6 +120,7 @@ MySQL 8
 | description | TEXT | 商品描述 |
 | template_id | BIGINT FK NULL | 匯入的文案為 NULL |
 | llm_model | VARCHAR(100) NULL | 生成時使用的模型 |
+| image_prompt | TEXT NULL | 依核准定稿產生的圖文 prompt。文案內容不可修改，此欄是附加資料，可重新產生 |
 
 > 檢核時，標題、賣點、描述會組成一份「檢核全文」，組合規則固定為：`title` + `\n` + 各 bullet 以 `\n` 串接 + `\n` + `description`。`start_pos` / `end_pos` 指向這份全文。前端必須用同樣規則組字串。
 
@@ -220,6 +222,22 @@ public interface LlmClient {
 }
 ```
 
+產生圖文 prompt：LLM 只寫英文畫面描述（不超過 120 字，含文字擺放位置；不寫文字內容、不出現醫療意象，風格依品類 `image_style_guide`），輸出格式：
+
+```json
+{ "scene": "string" }
+```
+
+後端再把核准定稿的標題與賣點**原封不動**附加在後面組成 `image_prompt`，LLM 無法改動圖上的文字：
+
+```
+<scene>
+
+Render ONLY the following Traditional Chinese text in the image, exactly as written (do not translate, change, or add any other text, numbers, logos or badges):
+- Headline: 「<title>」
+- Labels: 「<bullet1>」 「<bullet2>」 「<bullet3>」
+```
+
 ## 6. 文案狀態機
 
 ```
@@ -280,9 +298,10 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | POST | /copies/import | 匯入現成文案 | BUYER |
 | POST | /copies/{id}/check | 檢核最新版本 | BUYER |
 | POST | /copies/{id}/versions | 新增版本並自動檢核 | BUYER |
+| POST | /copies/{id}/image-prompt | 依核准定稿產生圖文 prompt，存在該版本上；僅 APPROVED，否則 409 INVALID_STATE；不改變狀態 | BUYER |
 | POST | /copies/{id}/submit | 送審 | BUYER |
 | POST | /copies/{id}/review | 核准或退回 | REVIEWER |
-| GET | /copies/{id}/export?format=txt\|csv | 匯出定稿（僅 APPROVED） | BUYER / REVIEWER |
+| GET | /copies/{id}/export?format=txt\|csv | 匯出定稿（僅 APPROVED），含圖片 prompt；csv 賣點欄位數依版本內容 | BUYER / REVIEWER |
 | GET | /rules?categoryId= | 規則列表 | ADMIN |
 | POST / PUT | /rules, /rules/{id} | 規則維護 | ADMIN |
 | POST | /rules/import | CSV 批次匯入規則 | ADMIN |
@@ -329,7 +348,8 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
     "title": "…",
     "bullets": ["…", "…", "…"],
     "description": "…",
-    "fullText": "…"
+    "fullText": "…",
+    "imagePrompt": null
   },
   "check": {
     "summary": { "high": 1, "medium": 1, "hint": 0 },
@@ -379,7 +399,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 ```json
 [
   {
-    "version": { "versionNo": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…", "fullText": "…", "createdAt": "…" },
+    "version": { "versionNo": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…", "fullText": "…", "imagePrompt": null, "createdAt": "…" },
     "summary": { "high": 1, "medium": 0, "hint": 0 }
   }
 ]

@@ -38,7 +38,7 @@ class CategoryControllerTest {
     @Test
     @DisplayName("GET /api/v1/categories 回傳 JSON 陣列")
     void listReturnsJsonArray() throws Exception {
-        CategoryResponse food = new CategoryResponse(1L, "FOOD", "食品", "法規摘要", "品牌規範", true);
+        CategoryResponse food = new CategoryResponse(1L, "FOOD", "食品", "法規摘要", "品牌規範", "圖片風格", true);
         when(categoryService.findEnabledCategories()).thenReturn(List.of(food));
 
         mockMvc.perform(get("/api/v1/categories").with(TestUsers.buyer()))

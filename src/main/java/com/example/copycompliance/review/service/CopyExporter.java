@@ -23,18 +23,28 @@ public class CopyExporter {
             sb.append("・").append(bullet).append("\n");
         }
         sb.append("\n").append(v.getDescription()).append("\n");
+        if (v.getImagePrompt() != null) {
+            sb.append("\n【圖片 prompt】\n").append(v.getImagePrompt()).append("\n");
+        }
         return new ExportFile("copy-" + copyId + ".txt", "text/plain; charset=UTF-8",
                 sb.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     public ExportFile toCsv(Long copyId, String productName, CopyVersion v) {
-        List<String> header = List.of("商品", "版本", "標題", "賣點1", "賣點2", "賣點3", "描述");
+        // 賣點數量依版本內容（匯入的文案不一定是 3 點），欄位名稱跟著產生
+        List<String> header = new ArrayList<>(List.of("商品", "版本", "標題"));
+        for (int i = 1; i <= v.getBullets().size(); i++) {
+            header.add("賣點" + i);
+        }
+        header.add("描述");
+        header.add("圖片 prompt");
         List<String> row = new ArrayList<>();
         row.add(productName);
         row.add(String.valueOf(v.getVersionNo()));
         row.add(v.getTitle());
         row.addAll(v.getBullets());
         row.add(v.getDescription());
+        row.add(v.getImagePrompt());
         String csv = BOM + toCsvLine(header) + "\r\n" + toCsvLine(row) + "\r\n";
         return new ExportFile("copy-" + copyId + ".csv", "text/csv; charset=UTF-8",
                 csv.getBytes(StandardCharsets.UTF_8));

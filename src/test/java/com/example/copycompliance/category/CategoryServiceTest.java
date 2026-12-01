@@ -33,7 +33,7 @@ class CategoryServiceTest {
     @Test
     @DisplayName("把 Entity 轉成 DTO")
     void convertsEntityToDto() {
-        Category food = new Category("FOOD", "食品", "法規摘要", "品牌規範", true);
+        Category food = new Category("FOOD", "食品", "法規摘要", "品牌規範", "圖片風格", true);
         when(categoryRepository.findByEnabledTrueOrderByIdAsc()).thenReturn(List.of(food));
 
         List<CategoryResponse> result = categoryService.findEnabledCategories();

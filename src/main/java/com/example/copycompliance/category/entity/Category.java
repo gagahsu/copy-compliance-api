@@ -35,6 +35,10 @@ public class Category extends BaseEntity {
     @Column(name = "brand_guide", columnDefinition = "TEXT")
     private String brandGuide;
 
+    /** 圖片風格規範：產生商品圖 prompt 時使用，讓同品類的圖片風格一致 */
+    @Column(name = "image_style_guide", columnDefinition = "TEXT")
+    private String imageStyleGuide;
+
     @Column(nullable = false)
     private boolean enabled;
 
@@ -42,20 +46,24 @@ public class Category extends BaseEntity {
     protected Category() {
     }
 
-    public Category(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+    public Category(String code, String name, String legalSummary, String brandGuide, String imageStyleGuide,
+            boolean enabled) {
         this.code = code;
         this.name = name;
         this.legalSummary = legalSummary;
         this.brandGuide = brandGuide;
+        this.imageStyleGuide = imageStyleGuide;
         this.enabled = enabled;
     }
 
     /** 後台修改品類 */
-    public void update(String code, String name, String legalSummary, String brandGuide, boolean enabled) {
+    public void update(String code, String name, String legalSummary, String brandGuide, String imageStyleGuide,
+            boolean enabled) {
         this.code = code;
         this.name = name;
         this.legalSummary = legalSummary;
         this.brandGuide = brandGuide;
+        this.imageStyleGuide = imageStyleGuide;
         this.enabled = enabled;
     }
 
@@ -77,6 +85,10 @@ public class Category extends BaseEntity {
 
     public String getBrandGuide() {
         return brandGuide;
+    }
+
+    public String getImageStyleGuide() {
+        return imageStyleGuide;
     }
 
     public boolean isEnabled() {

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,40 @@ class CopyApiTest {
                 .andExpect(jsonPath("$[0].version.description").value("幫你降血壓"))
                 .andExpect(jsonPath("$[0].summary.high").value(1))
                 .andExpect(jsonPath("$[1].summary.high").value(0));
+    }
+
+    @Test
+    @DisplayName("產生圖文 prompt：核准前回 409；核准後 = LLM 畫面描述＋原封不動的標題與賣點")
+    void imagePrompt() throws Exception {
+        when(llmClient.chat(contains("美術指導"), anyString(), any())).thenReturn("""
+                {"scene": "Cold brew oolong tea on a light wooden table, headline at the top"}""");
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/image-prompt").with(TestUsers.buyer()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/submit").with(TestUsers.buyer()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/review").with(TestUsers.reviewer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"action\": \"APPROVE\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/image-prompt").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.currentVersion.imagePrompt").value(Matchers.allOf(
+                        Matchers.startsWith("Cold brew oolong tea on a light wooden table"),
+                        Matchers.containsString("Headline: 「冷泡烏龍」"),
+                        Matchers.containsString("Labels: 「清香回甘」 「冷熱皆宜」 「方便攜帶」"))));
+    }
+
+    @Test
+    @DisplayName("產生圖文 prompt：審核主管不能操作")
+    void imagePromptForbiddenForReviewer() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/image-prompt").with(TestUsers.reviewer()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
