@@ -1,0 +1,1858 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>第 21 章 延伸：商品圖檢核</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* 版型：左側章節目錄（桌機 sticky）＋右側閱讀欄 760px；手機時目錄收進頂部 */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --fg: #16201e;
+  --muted: #566563;
+  --line: #d6dfdc;
+  --accent: #0b6b63;
+  --accent-soft: #e2f1ee;
+  --code-bg: #12201f;
+  --code-fg: #e4ecea;
+  --code-line: #2a3b39;
+  --ok: #1d7a3e;
+  --ok-soft: #e5f4ea;
+  --warn: #b42318;
+  --warn-soft: #fbeae8;
+  --why: #8a5a00;
+  --why-soft: #fbf1dc;
+  --hl-kw: #7fd1c7;
+  --hl-str: #f2c879;
+  --hl-com: #8a9e9b;
+  --hl-type: #9ec5ff;
+  --hl-num: #f4a17c;
+  --hl-attr: #d4a5ff;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.page.front {
+  --accent: #3546b8;
+  --accent-soft: #e7eafb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+    --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+    --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #16211f; --fg: #e3ebe9; --muted: #9aaba8; --line: #2a3936;
+  --accent: #5cc4b8; --accent-soft: #173431; --code-bg: #0a1211; --code-fg: #dfe8e6; --code-line: #22312f;
+  --ok: #6fd28f; --ok-soft: #15301f; --warn: #ff8a7a; --warn-soft: #3a1a17; --why: #f0c060; --why-soft: #352a12;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .page.front { --accent: #93a2ff; --accent-soft: #1e2546; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.layout {
+  display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px;
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  align-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+  font-size: 14px; line-height: 1.5;
+}
+.toc .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .02em; }
+.toc .chapter { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.progress { margin: 16px 0 12px; }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.toc a:hover { background: var(--accent-soft); }
+.toc a .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.toc a.done .n::before { content: "✓"; color: var(--ok); }
+.toc a.done .n span { display: none; }
+.toc details summary { display: none; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.25; margin: 8px 0 12px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section.step { padding-top: 44px; }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.step-no {
+  font-family: var(--font-mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; font-variant-numeric: tabular-nums;
+}
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.35; margin: 0; text-wrap: balance; flex: 1 1 280px; }
+h3 { font-family: var(--font-display); font-size: 19px; margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+figure.code { margin: 16px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+figure.code figcaption {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--code-line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--hl-com);
+}
+figure.code figcaption .path { color: var(--code-fg); overflow-wrap: anywhere; }
+figure.code figcaption .tag { color: var(--hl-com); margin-right: 8px; }
+button.copy {
+  font: inherit; font-size: 12px; color: var(--code-fg); background: transparent;
+  border: 1px solid var(--code-line); border-radius: 6px; padding: 2px 10px; cursor: pointer; flex-shrink: 0;
+}
+button.copy:hover { border-color: var(--hl-com); }
+button.copy:focus-visible, .done-toggle input:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+figure.code code {
+  background: none; padding: 0; color: var(--code-fg); font-size: 13.5px; line-height: 1.65;
+  overflow-wrap: normal; white-space: pre; display: block;
+}
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-template-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-comment, .hljs-quote, .hljs-meta .hljs-comment { color: var(--hl-com); font-style: italic; }
+.hljs-title, .hljs-title.class_, .hljs-type, .hljs-name, .hljs-selector-class { color: var(--hl-type); }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: var(--hl-num); }
+.hljs-meta, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-symbol, .hljs-section { color: var(--hl-attr); }
+
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .04em; margin-bottom: 2px; }
+.box.why { background: var(--why-soft); border-color: color-mix(in srgb, var(--why) 35%, transparent); }
+.box.why .label { color: var(--why); }
+.box.check { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.box.check .label { color: var(--ok); }
+.box.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.box.warn .label { color: var(--warn); }
+.box.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.box.note .label { color: var(--accent); }
+
+details.trouble { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+details.trouble summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.trouble summary::marker { color: var(--warn); }
+details.trouble > div { padding: 0 16px 8px; border-top: 1px solid var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .03em; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0; }
+.flow .node {
+  flex: 1 1 120px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.flow .node b { display: block; font-family: var(--font-display); color: var(--accent); font-size: 15px; }
+.flow .node span { color: var(--muted); font-size: 13px; }
+.flow .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+.tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+
+.roadmap { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }
+.roadmap li { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: none; }
+.roadmap li .ch { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 3.2em; }
+.roadmap li .t { flex: 1; min-width: 0; }
+.roadmap li .s { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.roadmap li.now { border-color: var(--accent); background: var(--accent-soft); }
+.roadmap li.now .s { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.done-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.shot { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+ol.plain, ul.plain { padding-left: 1.4em; }
+ol.plain li, ul.plain li { margin: 4px 0; }
+footer.end { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 64px; }
+  nav.toc { position: static; max-height: none; overflow: visible; margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .toc details summary { display: block; cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .toc details:not([open]) ol { display: none; }
+}
+@media (min-width: 901px) {
+  .toc details > ol { display: grid; }
+}
+
+.page.shared { --accent: #5b5f97; --accent-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+}
+:root[data-theme="dark"] .page.shared { --accent: #a9adf0; --accent-soft: #23243d; }
+
+:root { --back: #0b6b63; --back-soft: #e2f1ee; --front: #3546b8; --front-soft: #e7eafb; --shared: #5b5f97; --shared-soft: #ecedf7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+}
+:root[data-theme="dark"] { --back: #5cc4b8; --back-soft: #173431; --front: #93a2ff; --front-soft: #1e2546; --shared: #a9adf0; --shared-soft: #23243d; }
+
+.side { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.side.back { color: var(--back); background: var(--back-soft); }
+.side.front { color: var(--front); background: var(--front-soft); }
+.side.shared { color: var(--shared); background: var(--shared-soft); }
+
+.toc .home-link { display: inline-block; font-size: 13px; margin-bottom: 14px; text-decoration: none; }
+.toc .home-link:hover { text-decoration: underline; }
+
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 28px; }
+.overview h2 { font-size: 20px; margin: 0 0 10px; }
+.overview ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 32px; }
+.overview ol li { break-inside: avoid; margin: 2px 0; }
+@media (max-width: 640px) { .overview ol { columns: 1; } }
+
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 48px; }
+.chapter-nav a, .chapter-nav span.disabled { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.chapter-nav a:hover { border-color: var(--accent); }
+.chapter-nav small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { text-align: right; grid-column: 2; }
+.chapter-nav span.disabled { color: var(--muted); }
+@media (max-width: 560px) { .chapter-nav { grid-template-columns: 1fr; } .chapter-nav .next { grid-column: 1; } }
+
+/* 首頁 */
+.home { max-width: 940px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.home .hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.home h1 { font-size: clamp(30px, 5.5vw, 44px); }
+.home h2.section { font-family: var(--font-display); font-size: 24px; margin: 48px 0 6px; }
+.home .sub { color: var(--muted); margin: 0 0 16px; }
+.cta { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 8px; background: var(--back); color: var(--surface); text-decoration: none; font-weight: 600; }
+.cta:hover { filter: brightness(1.08); }
+.cta:focus-visible, .ch-card:focus-visible { outline: 2px solid var(--back); outline-offset: 2px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.roles div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.roles b { display: block; font-family: var(--font-display); }
+.arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 16px 0; }
+.arch .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.5; min-width: 0; }
+.arch .node b { display: block; font-family: var(--font-display); font-size: 15px; }
+.arch .node.back { border-color: var(--back); } .arch .node.back b { color: var(--back); }
+.arch .node.front { border-color: var(--front); } .arch .node.front b { color: var(--front); }
+.arch .arrow { color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 640px) { .arch { grid-template-columns: 1fr; } .arch .arrow { text-align: center; transform: rotate(90deg); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; align-items: center; }
+.phase { margin-top: 28px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.phase-head h3 { margin: 0; font-size: 18px; }
+.phase-head span { color: var(--muted); font-size: 14px; }
+.ch-list li { max-width: none; }
+.ch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ch-card { display: grid; grid-template-columns: 4.6em auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+a.ch-card:hover { border-color: var(--back); }
+.ch-card .no { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-card .t { font-weight: 600; }
+.ch-card .d { grid-column: 3 / 4; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ch-card .st { grid-row: 1 / 3; grid-column: 4; font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-card.planned { background: transparent; border-style: dashed; }
+.ch-card.planned .t { color: var(--muted); font-weight: 400; }
+.ch-card .st.ready { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) {
+  .ch-card { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .ch-card .side { grid-column: 2; justify-self: start; }
+  .ch-card .t, .ch-card .d { grid-column: 2; }
+  .ch-card .st { grid-row: auto; grid-column: 2; text-align: left; }
+}
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.howto div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; font-size: 14.5px; line-height: 1.6; }
+.howto b { display: block; }
+</style>
+</head>
+<body>
+<div class="page shared" data-progress-key="cc-tut-ch21"><div class="layout"><nav class="toc" aria-label="本章步驟"><a class="home-link" href="index.html">← 課程首頁</a><div class="brand">第 21 章</div><div class="chapter">延伸：商品圖檢核</div><div class="progress"><div class="progress-bar"><span></span></div><div class="progress-text"></div></div><details open><summary>本章步驟</summary><ol><li><a href="#design"><span class="n"><span>1</span></span><span>設計：圖片要檢查什麼</span></a></li><li><a href="#migration"><span class="n"><span>2</span></span><span>資料表：Flyway migration</span></a></li><li><a href="#entity"><span class="n"><span>3</span></span><span>Entity 與 DTO</span></a></li><li><a href="#llm"><span class="n"><span>4</span></span><span>讓 LlmClient 可以帶圖片</span></a></li><li><a href="#checker"><span class="n"><span>5</span></span><span>ImageChecker 與圖片格式判斷</span></a></li><li><a href="#service"><span class="n"><span>6</span></span><span>Service、API 與錯誤處理</span></a></li><li><a href="#backend-test"><span class="n"><span>7</span></span><span>後端測試</span></a></li><li><a href="#frontend-model"><span class="n"><span>8</span></span><span>前端：型別、service 與品類表單</span></a></li><li><a href="#frontend-image"><span class="n"><span>9</span></span><span>前端：商品圖元件 cc-copy-image</span></a></li><li><a href="#frontend-wire"><span class="n"><span>10</span></span><span>前端：接到編輯器、結果清單與審核頁</span></a></li><li><a href="#run"><span class="n"><span>11</span></span><span>試試看</span></a></li><li><a href="#commit"><span class="n"><span>12</span></span><span>提交到 Git</span></a></li></ol></details></nav><main><header class="hero"><div class="eyebrow"><span class="side shared">共用</span>　第 21 章</div><h1>延伸：商品圖檢核</h1><p class="lead">文案版本可以附一張商品圖。檢核時由看得懂圖片的 LLM 讀出圖上文字（再用同一套規則檢核），並依品類的圖片檢核規範找出違規畫面元素；圖片有高風險一樣不能送審。</p><div class="meta"><span><b>預計時間</b> 4 小時</span><span><b>對應 SPEC</b> 後端 4、5.1、5.3、7.2、7.3；前端 4.4、4.6、4.7</span></div><div class="overview"><h2>本章步驟</h2><ol><li><a href="#design">設計：圖片要檢查什麼</a></li><li><a href="#migration">資料表：Flyway migration</a></li><li><a href="#entity">Entity 與 DTO</a></li><li><a href="#llm">讓 LlmClient 可以帶圖片</a></li><li><a href="#checker">ImageChecker 與圖片格式判斷</a></li><li><a href="#service">Service、API 與錯誤處理</a></li><li><a href="#backend-test">後端測試</a></li><li><a href="#frontend-model">前端：型別、service 與品類表單</a></li><li><a href="#frontend-image">前端：商品圖元件 cc-copy-image</a></li><li><a href="#frontend-wire">前端：接到編輯器、結果清單與審核頁</a></li><li><a href="#run">試試看</a></li><li><a href="#commit">提交到 Git</a></li></ol></div></header><section class="step" id="design"><div class="step-head"><span class="step-no">步驟 1</span><h2>設計：圖片要檢查什麼</h2></div><p>電商的商品圖常常直接把宣稱寫在圖上（「三高族群首選」），或放醫師、藥丸這類暗示療效的畫面。只檢核文字，這些都會漏掉。本章讓文案版本可以附一張商品圖，檢核時一併檢查。</p>
+<div class="table-wrap"><table>
+<tr><th>要檢查的</th><th>做法</th></tr>
+<tr><td>圖上的文字</td><td>看得懂圖片的 LLM（vision model）把字讀出來，再用<strong>同一套</strong>規則比對＋語意判斷檢核</td></tr>
+<tr><td>違規的畫面元素</td><td>LLM 依品類的「圖片檢核規範」判斷（例如醫療意象、身材前後對比）</td></tr>
+</table></div>
+<figure class="code"><figcaption><span><span class="tag">流程</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-plaintext">上傳商品圖 ──► 新版本（文字不變、換上新圖片）──► 自動檢核
+                                                │
+     文案文字 ── 規則比對＋語意判斷 ───────────────┤ source = TEXT
+                                                │
+     商品圖 ── vision LLM ─┬─ 圖上文字 ── 規則比對＋語意判斷 ─┤ source = IMAGE_TEXT
+                           └─ 違規畫面元素 ─────────────────┘ source = IMAGE_ELEMENT
+                                                │
+                              有任一筆 HIGH（含圖片）就不能送審</code></pre></figure>
+<div class="table-wrap"><table>
+<tr><th>設計決定</th><th>原因</th></tr>
+<tr><td>圖片掛在<strong>文案版本</strong>上，換圖＝新版本</td><td>符合「文案不可覆寫」；主管看到的是同一版的文字與圖片</td></tr>
+<tr><td>圖片另存一張表 <code>copy_images</code>，版本只記 <code>image_id</code></td><td>改文字產生新版本時沿用同一張圖，不用複製幾 MB 的資料</td></tr>
+<tr><td>檢核結果多一個 <code>source</code></td><td>前端要分辨：文案的結果可以標色、改字；圖片的結果只能換圖</td></tr>
+<tr><td>讀出的圖上文字存在版本的 <code>image_text</code></td><td>圖上文字的結果位置（start、end）指向這份文字，前端才能標色</td></tr>
+<tr><td>圖片檢核規範是品類的資料</td><td>品類通用：程式裡不寫死「醫師」「藥丸」</td></tr>
+</table></div>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>Groq 看得懂圖片的模型是 <code>qwen/qwen3.8-27b</code>（Preview，一次最多 3 張、單張 20 MB），用 OpenAI 相容的格式傳圖：把圖片轉成 base64 的 data URL。</li><li>Preview 模型可能被更換，以 <code>curl https://api.groq.com/openai/v1/models -H "Authorization: Bearer &lt;key&gt;"</code> 列出的清單為準。</li></ul></div>
+<div class="box warn"><span class="label">注意</span><p>商品圖會送給外部的 LLM：只上傳商品圖，不要上傳有人臉、姓名、電話等個資的圖片。</p></div><label class="done-toggle"><input type="checkbox" data-step="design"> 我完成這個步驟了</label></section><section class="step" id="migration"><div class="step-head"><span class="step-no">步驟 2</span><h2>資料表：Flyway migration</h2></div><figure class="code"><figcaption><span><span class="path">src/main/resources/db/migration/V16__copy_images.sql</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-sql">-- 商品圖檢核：文案版本可以附一張商品圖，檢核時一併檢查「圖上文字」與「違規畫面元素」。
+
+-- 1. 圖片獨立成一張表，版本只記 image_id：
+--    改文字產生新版本時不用複製圖片，查詢版本也不會順便讀出幾 MB 的圖片
+CREATE TABLE copy_images (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    copy_id      BIGINT      NOT NULL,
+    content_type VARCHAR(30) NOT NULL,
+    size_bytes   INT         NOT NULL,
+    content      LONGBLOB    NOT NULL,
+    created_at   DATETIME(6) NOT NULL,
+    updated_at   DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_images_copy FOREIGN KEY (copy_id) REFERENCES copies (id)
+);
+
+-- 2. 版本附的圖片，以及檢核時從圖片讀出的文字（圖上文字的檢核結果位置指向它）
+ALTER TABLE copy_versions ADD COLUMN image_id BIGINT;
+ALTER TABLE copy_versions ADD COLUMN image_text TEXT;
+ALTER TABLE copy_versions ADD CONSTRAINT fk_versions_image FOREIGN KEY (image_id) REFERENCES copy_images (id);
+
+-- 3. 檢核結果的來源：TEXT 文案、IMAGE_TEXT 圖上文字、IMAGE_ELEMENT 圖片畫面元素。舊資料都是文案
+ALTER TABLE compliance_findings ADD COLUMN source VARCHAR(20) NOT NULL DEFAULT 'TEXT';
+
+-- 4. 品類的圖片檢核規範：禁止出現的畫面元素（和規則一樣是資料，由後台維護）
+--    每行一項：畫面元素｜風險等級｜條文依據｜理由
+ALTER TABLE categories ADD COLUMN image_check_guide TEXT;
+
+UPDATE categories
+SET image_check_guide = '醫師、護理師、白袍、聽診器、藥丸、膠囊、針筒、點滴、醫院或診所場景｜HIGH｜食安法第 28 條第 2 項｜以醫療意象暗示商品有醫療效能
+人體器官、血管、病灶示意圖，或血壓計、血糖機等醫療器材｜HIGH｜準則第 5 條第 1 款｜暗示可改善或預防疾病
+身材前後對比、體重計、量尺量腰圍｜MEDIUM｜準則第 4 條｜暗示減重瘦身，易生誤解
+健康食品標章（小綠人）或其他認證標章｜HINT｜健康食品管理法｜需確認已取得該標章，未取得不可使用',
+    updated_at = CURRENT_TIMESTAMP(6)
+WHERE code = 'FOOD';</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li><code>LONGBLOB</code> 是 MySQL 存大型二進位資料的型別（最大 4 GB）；我們在程式裡限制 5 MB。</li><li><code>source</code> 用 <code>DEFAULT 'TEXT'</code>：舊的檢核結果都是文案文字，不用另外補資料。</li><li>圖片檢核規範每行一項「畫面元素｜風險等級｜條文依據｜理由」，原樣交給 LLM 參考。</li></ul></div>
+<div class="box warn"><span class="label">注意</span><p>已經執行過的 migration 不能修改。要調整圖片檢核規範，請在後台「品類」表單編輯。</p></div><label class="done-toggle"><input type="checkbox" data-step="migration"> 我完成這個步驟了</label></section><section class="step" id="entity"><div class="step-head"><span class="step-no">步驟 3</span><h2>Entity 與 DTO</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/FindingSource.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.entity;
+
+/**
+ * 檢核結果出自哪裡：
+ * TEXT 文案文字、IMAGE_TEXT 商品圖上的文字、IMAGE_ELEMENT 商品圖的畫面元素（例如白袍醫師）。
+ * 前端依來源決定怎麼顯示：文案可以標色、改字；圖片只能換一張圖。
+ */
+public enum FindingSource {
+    TEXT, IMAGE_TEXT, IMAGE_ELEMENT
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/CopyImage.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.entity;
+
+import com.example.copycompliance.common.entity.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * 商品圖（對應資料表 copy_images）。
+ * 和文案版本分開存：版本只記 imageId，改文字產生新版本時沿用同一張圖，不用複製圖片。
+ * 圖片建立後不再修改；換圖就是上傳一張新的，並建立新版本。
+ */
+@Entity
+@Table(name = "copy_images")
+public class CopyImage extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "copy_id")
+    private Copy copy;
+
+    /** image/jpeg、image/png 或 image/webp，由檔案內容判斷 */
+    @Column(name = "content_type", nullable = false, length = 30)
+    private String contentType;
+
+    @Column(name = "size_bytes", nullable = false)
+    private int sizeBytes;
+
+    /** 圖片本體。@Lob 表示大型二進位資料，MySQL 用 LONGBLOB 存 */
+    @Lob
+    @Column(nullable = false, columnDefinition = "LONGBLOB")
+    private byte[] content;
+
+    protected CopyImage() {
+    }
+
+    public CopyImage(Copy copy, String contentType, byte[] content) {
+        this.copy = copy;
+        this.contentType = contentType;
+        this.sizeBytes = content.length;
+        this.content = content;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Copy getCopy() {
+        return copy;
+    }
+
+    public String getContentType() {
+        return contentType;
+    }
+
+    public int getSizeBytes() {
+        return sizeBytes;
+    }
+
+    public byte[] getContent() {
+        return content;
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/repository/CopyImageRepository.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.copycompliance.copy.entity.CopyImage;
+
+public interface CopyImageRepository extends JpaRepository&lt;CopyImage, Long&gt; {
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/entity/ComplianceFinding.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">// 1. 欄位：放在 ruleId 下面
+    /** 結果出自文案文字、圖上文字或圖片畫面元素 */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private FindingSource source;
+
+// 2. 建構子多一個參數
+    public ComplianceFinding(CopyVersion copyVersion, FindingSource source, Detection d) {
+        this.copyVersion = copyVersion;
+        this.source = source;
+        ...
+    }
+
+// 3. getter
+    public FindingSource getSource() {
+        return source;
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/entity/CopyVersion.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">// 1. 欄位：放在 imagePrompt 下面
+    /** 這個版本附的商品圖（copy_images.id）；沒有圖片為 null */
+    @Column(name = "image_id")
+    private Long imageId;
+
+    /** 檢核時從商品圖讀出的文字；圖上文字的檢核結果位置指向這份文字 */
+    @Column(name = "image_text", columnDefinition = "TEXT")
+    private String imageText;
+
+// 2. 建構子最後多一個參數 imageId，並記得指定
+    public CopyVersion(Copy copy, int versionNo, String title, List&lt;String&gt; bullets, String description,
+            Long templateId, String llmModel, Long imageId) {
+        ...
+        this.imageId = imageId;
+    }
+
+// 3. 方法
+    public Long getImageId() {
+        return imageId;
+    }
+
+    public boolean hasImage() {
+        return imageId != null;
+    }
+
+    public String getImageText() {
+        return imageText;
+    }
+
+    /** 存入（或覆蓋）檢核時讀出的圖上文字 */
+    public void attachImageText(String imageText) {
+        this.imageText = imageText;
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/category/…（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">// Category：欄位放在 imageStyleGuide 下面；建構子與 update 在 imageStyleGuide 後面多一個參數；加 getter
+    /** 圖片檢核規範：禁止出現的畫面元素，檢核商品圖時給 LLM 參考；null 時只檢核圖上文字 */
+    @Column(name = "image_check_guide", columnDefinition = "TEXT")
+    private String imageCheckGuide;
+
+    public String getImageCheckGuide() {
+        return imageCheckGuide;
+    }
+
+// CategoryRequest、CategoryResponse：在 imageStyleGuide 後面加 String imageCheckGuide
+// CategoryResponse.from：在 getImageStyleGuide() 後面加 category.getImageCheckGuide()
+// CategoryService 的 create 與 update：在 request.imageStyleGuide() 後面加 request.imageCheckGuide()</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/VersionContent.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.example.copycompliance.copy.entity.CopyVersion;
+
+/**
+ * 版本內容。fullText 由後端組好，前端標色直接使用；imagePrompt 還沒產生時為 null。
+ * hasImage 表示有沒有附商品圖（圖片本體另外用 GET /copies/{id}/versions/{versionNo}/image 取得）；
+ * imageText 是檢核時讀出的圖上文字，沒有圖片或還沒檢核為 null。
+ */
+public record VersionContent(int versionNo, String title, List&lt;String&gt; bullets, String description, String fullText,
+        String imagePrompt, boolean hasImage, String imageText, LocalDateTime createdAt) {
+
+    public static VersionContent from(CopyVersion v) {
+        return new VersionContent(v.getVersionNo(), v.getTitle(), List.copyOf(v.getBullets()), v.getDescription(),
+                v.fullText(), v.getImagePrompt(), v.hasImage(), v.getImageText(), v.getCreatedAt());
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/FindingResponse.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+import com.example.copycompliance.compliance.entity.ComplianceFinding;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.FindingSource;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+
+/**
+ * 一筆檢核結果。end 不含。
+ * start / end 的意思依 source 而定：TEXT 是 fullText 的 UTF-16 位置、IMAGE_TEXT 是 imageText 的位置、
+ * IMAGE_ELEMENT 沒有位置（0）。
+ */
+public record FindingResponse(Long id, String matchedText, int start, int end, RiskLevel riskLevel,
+        FindingSource source, Detector detector, String legalBasis, String reason, String suggestion) {
+
+    public static FindingResponse from(ComplianceFinding f) {
+        return new FindingResponse(f.getId(), f.getMatchedText(), f.getStartPos(), f.getEndPos(), f.getRiskLevel(),
+                f.getSource(), f.getDetector(), f.getLegalBasis(), f.getReason(), f.getSuggestion());
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/dto/ImageFile.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.dto;
+
+/** 回傳給前端的圖片本體與格式（Controller 用它設定 Content-Type） */
+public record ImageFile(String contentType, byte[] content) {
+}</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li><code>@Lob</code> 告訴 Hibernate 這是大型資料；搭配 <code>columnDefinition = "LONGBLOB"</code>，啟動時的欄位檢查（<code>ddl-auto: validate</code>）才會通過。</li><li>CopyVersion 存的是 <code>Long imageId</code>，和 <code>templateId</code> 一樣，不用 <code>@ManyToOne</code>：查版本時完全不會碰到圖片資料。</li><li>建構子多了參數，既有測試裡的 <code>new Category(...)</code>、<code>new CategoryResponse(...)</code> 也要補上。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="entity"> 我完成這個步驟了</label></section><section class="step" id="llm"><div class="step-head"><span class="step-no">步驟 4</span><h2>讓 LlmClient 可以帶圖片</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmImage.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.llm;
+
+import java.util.Base64;
+
+/**
+ * 要給 LLM 看的一張圖片。
+ * OpenAI 相容 API 接受「data URL」：把圖片轉成 base64 文字，前面加上 data:類型;base64,
+ */
+public record LlmImage(byte[] data, String contentType) {
+
+    public String toDataUrl() {
+        return "data:" + contentType + ";base64," + Base64.getEncoder().encodeToString(data);
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmClient.java（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /**
+     * 帶一張圖片呼叫「看得懂圖片」的模型（vision model），例外與 chat 相同。
+     *
+     * @return 模型回覆的文字（應該是 JSON，由呼叫端解析與驗證）
+     */
+    String chatWithImage(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options);</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/OpenAiCompatibleLlmClient.java（修改：chat 改成呼叫共用的 send）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    @Override
+    public String chat(String systemPrompt, String userPrompt, LlmOptions options) {
+        return send(properties.model(), systemPrompt, userPrompt, options);
+    }
+
+    /**
+     * user 訊息的 content 改成陣列：一段文字＋一張圖片（data URL）。
+     * 這是 OpenAI 相容 API 傳圖片的格式，Groq 等服務都支援。
+     */
+    @Override
+    public String chatWithImage(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options) {
+        if (properties.visionModel() == null || properties.visionModel().isBlank()) {
+            throw new LlmBadResponseException("尚未設定 LLM_VISION_MODEL，無法檢核圖片");
+        }
+        List&lt;Map&lt;String, Object&gt;&gt; content = List.of(
+                Map.of("type", "text", "text", userPrompt),
+                Map.of("type", "image_url", "image_url", Map.of("url", image.toDataUrl())));
+        return send(properties.visionModel(), systemPrompt, content, options);
+    }
+
+    /** userContent 是文字（String）或「文字＋圖片」的陣列 */
+    private String send(String model, String systemPrompt, Object userContent, LlmOptions options) {
+        if (properties.baseUrl() == null || properties.baseUrl().isBlank()) {
+            throw new LlmBadResponseException("尚未設定 LLM_BASE_URL，無法呼叫 AI 服務");
+        }
+        Map&lt;String, Object&gt; body = Map.of(
+                "model", model,
+                "temperature", options.temperature(),
+                "messages", List.of(
+                        Map.of("role", "system", "content", systemPrompt),
+                        Map.of("role", "user", "content", userContent)));
+        try {
+            ...（以下和原本相同）</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmJsonCaller.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    public &lt;T&gt; T call(String systemPrompt, String userPrompt, LlmOptions options, Class&lt;T&gt; type, Predicate&lt;T&gt; isValid) {
+        return call(systemPrompt, userPrompt, null, options, type, isValid);
+    }
+
+    /** 同上，但附一張圖片給模型看；image 為 null 時就是一般的文字呼叫 */
+    public &lt;T&gt; T call(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options, Class&lt;T&gt; type,
+            Predicate&lt;T&gt; isValid) {
+        for (int attempt = 1; attempt &lt;= MAX_ATTEMPTS; attempt++) {
+            String reply = image == null
+                    ? llmClient.chat(systemPrompt, userPrompt, options)
+                    : llmClient.chatWithImage(systemPrompt, userPrompt, image, options);
+            try {
+            ...（以下和原本相同）</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/llm/LlmProperties.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">// LlmProperties：最後多一個 visionModel
+public record LlmProperties(String baseUrl, String apiKey, String model, int timeoutSeconds, String visionModel) {
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/resources/application.yml（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml">spring:
+  servlet:
+    multipart:
+      # 商品圖上限 5 MB（SPEC 4 copy_images），請求本身多留一點給其他欄位
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+app:
+  llm:
+    model: ${LLM_MODEL:}
+    # 看得懂圖片的模型，檢核商品圖用（Groq：qwen/qwen3.8-27b）。沒設定時有附圖的文案無法檢核
+    vision-model: ${LLM_VISION_MODEL:}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">.env</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash"># .env（和 .env.example 都要加）
+LLM_VISION_MODEL=qwen/qwen3.8-27b</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/test/resources/application.yml（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-yaml"># src/test/resources/application.yml 的 app.llm 底下
+    vision-model: test-vision-model</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>傳圖片時 user 訊息的 <code>content</code> 從字串變成陣列：一段 <code>text</code>＋一張 <code>image_url</code>。</li><li>看圖要用另一個模型，所以多一個設定 <code>vision-model</code>；文字的生成與檢核照舊用 <code>model</code>。</li><li>Service 還是只依賴 <code>LlmClient</code> 介面，測試照樣用 <code>@MockitoBean</code> 換掉。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="llm"> 我完成這個步驟了</label></section><section class="step" id="checker"><div class="step-head"><span class="step-no">步驟 5</span><h2>ImageChecker 與圖片格式判斷</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/compliance/service/ImageChecker.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.llm.LlmImage;
+import com.example.copycompliance.llm.LlmJsonCaller;
+import com.example.copycompliance.llm.LlmOptions;
+
+/**
+ * 商品圖檢核（SPEC 5.1 第 8 步）：請看得懂圖片的 LLM 一次做兩件事——
+ * 1. 把圖上的文字讀出來（之後由呼叫端用規則比對＋語意判斷檢核，和文案文字同一套）
+ * 2. 依品類的「圖片檢核規範」找出違規的畫面元素（例如白袍醫師、身材前後對比）
+ *
+ * 和 SemanticChecker 一樣不碰資料庫：資料由呼叫端傳入，結果由呼叫端儲存。
+ */
+@Component
+public class ImageChecker {
+
+    private static final Set&lt;String&gt; ALLOWED_LEVELS = Set.of("HIGH", "MEDIUM", "HINT");
+    private static final int MAX_TEXT_LENGTH = 2000;
+
+    private final LlmJsonCaller llmJsonCaller;
+
+    public ImageChecker(LlmJsonCaller llmJsonCaller) {
+        this.llmJsonCaller = llmJsonCaller;
+    }
+
+    /** LLM 回覆格式 */
+    public record VisionResult(String text, List&lt;VisionElement&gt; elements) {
+    }
+
+    public record VisionElement(String element, String riskLevel, String legalBasis, String reason, String suggestion) {
+    }
+
+    /**
+     * 檢核結果。
+     *
+     * @param text     圖上的文字（沒有文字為空字串）
+     * @param elements 違規畫面元素，沒有位置（start、end 都是 0）
+     */
+    public record Result(String text, List&lt;Detection&gt; elements) {
+    }
+
+    public Result check(LlmImage image, String categoryName, String imageCheckGuide) {
+        String guide = imageCheckGuide == null || imageCheckGuide.isBlank()
+                ? "（這個品類沒有圖片檢核規範，elements 一律回傳空陣列）"
+                : imageCheckGuide;
+        String systemPrompt = """
+                你是「%s」品類的廣告圖片審查員。請看使用者提供的商品圖，完成兩件事：
+                1. 把圖上所有文字一字不差抄下來，依閱讀順序每行一段，用 \\n 分隔；不要翻譯、不要改字、不要補字。沒有文字就回傳空字串。
+                2. 依照下列【圖片檢核規範】，找出圖中出現的違規畫面元素。規範沒有列出的東西不用回報；看不清楚的不要猜。
+
+                【圖片檢核規範】（每行一項：畫面元素｜風險等級｜條文依據｜理由）
+                %s
+
+                【輸出格式】
+                只輸出一個 JSON 物件，不要有其他文字：
+                {"text": "圖上文字", "elements": [{"element": "用中文描述看到的東西", "riskLevel": "HIGH|MEDIUM|HINT", "legalBasis": "條文依據", "reason": "理由", "suggestion": "怎麼換圖"}]}
+                沒有違規元素就回傳 "elements": []。
+                """.formatted(categoryName, guide);
+        String userPrompt = "請檢核這張商品圖。";
+
+        VisionResult result = llmJsonCaller.call(systemPrompt, userPrompt, image, LlmOptions.forCheck(),
+                VisionResult.class, r -&gt; r.text() != null &amp;&amp; r.elements() != null);
+        return new Result(cut(result.text().strip(), MAX_TEXT_LENGTH), toDetections(result.elements()));
+    }
+
+    /** 驗證每一筆畫面元素。欄位不完整、等級不合法的直接丟棄 */
+    List&lt;Detection&gt; toDetections(List&lt;VisionElement&gt; elements) {
+        List&lt;Detection&gt; detections = new ArrayList&lt;&gt;();
+        for (VisionElement e : elements) {
+            if (e == null || isBlank(e.element()) || e.riskLevel() == null || !ALLOWED_LEVELS.contains(e.riskLevel())
+                    || isBlank(e.legalBasis()) || isBlank(e.reason())) {
+                continue;
+            }
+            detections.add(new Detection(null, Detector.LLM, cut(e.element(), 300), 0, 0,
+                    RiskLevel.valueOf(e.riskLevel()), cut(e.legalBasis(), 100), cut(e.reason(), 300),
+                    e.suggestion() == null ? null : cut(e.suggestion(), 500)));
+        }
+        return detections;
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() &lt;= max ? s : s.substring(0, max);
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/ImageFiles.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy.service;
+
+/**
+ * 判斷上傳的檔案是不是我們接受的圖片。
+ *
+ * 不相信檔名或瀏覽器送來的 Content-Type（使用者可以隨便改），而是看檔案開頭的幾個位元組（magic number）：
+ * 每種圖片格式的開頭都是固定的。
+ */
+public final class ImageFiles {
+
+    /** 單張圖片上限 5 MB（SPEC 4 copy_images） */
+    public static final int MAX_BYTES = 5 * 1024 * 1024;
+
+    private ImageFiles() {
+    }
+
+    /** @return image/jpeg、image/png 或 image/webp；都不是時回傳 null */
+    public static String detectContentType(byte[] data) {
+        if (startsWith(data, 0, 0xFF, 0xD8, 0xFF)) {
+            return "image/jpeg";
+        }
+        if (startsWith(data, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+            return "image/png";
+        }
+        // WebP：開頭是 "RIFF"，第 8～11 個位元組是 "WEBP"
+        if (startsWith(data, 0, 'R', 'I', 'F', 'F') &amp;&amp; startsWith(data, 8, 'W', 'E', 'B', 'P')) {
+            return "image/webp";
+        }
+        return null;
+    }
+
+    private static boolean startsWith(byte[] data, int offset, int... expected) {
+        if (data == null || data.length &lt; offset + expected.length) {
+            return false;
+        }
+        for (int i = 0; i &lt; expected.length; i++) {
+            if ((data[offset + i] &amp; 0xFF) != expected[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+}</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>一次 LLM 呼叫同時拿到「圖上文字」與「畫面元素」，比呼叫兩次省時間與額度。</li><li>畫面元素沒有位置，<code>start</code>、<code>end</code> 固定為 0。</li><li>和 SemanticChecker 一樣驗證每一筆：等級不合法或欄位不完整就丟掉，不存未驗證的內容。</li><li>不相信檔名與瀏覽器送來的 Content-Type，而是看檔案開頭的幾個位元組（magic number）判斷格式。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="checker"> 我完成這個步驟了</label></section><section class="step" id="service"><div class="step-head"><span class="step-no">步驟 6</span><h2>Service、API 與錯誤處理</h2></div><figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/CopyService.java（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">// CopyService：多注入 CopyImageRepository 與 ImageChecker（欄位、建構子參數、指定）
+    private final CopyImageRepository imageRepository;
+    private final ImageChecker imageChecker;
+
+// createCopy 建立第 1 版時沒有圖片：最後一個參數傳 null
+        versionRepository.save(new CopyVersion(copy, 1, title, bullets, description, templateId, llmModel, null));
+
+    /** 新增版本（不覆寫舊版本），狀態回到 DRAFT，再自動檢核。上一版有附圖時沿用同一張圖 */
+    public CopyDetailResponse addVersion(Long copyId, CopyContentRequest r, CurrentUser user) {
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            Long imageId = currentVersion(copy).getImageId();
+            int versionNo = copy.startNewVersion();
+            versionRepository.save(new CopyVersion(copy, versionNo, r.title().trim(),
+                    r.bullets().stream().map(String::trim).toList(), r.description().trim(), null, null, imageId));
+        });
+        return check(copyId, user);
+    }
+
+    /**
+     * 上傳商品圖：文字不變、換上新圖片，建立新版本再自動檢核（SPEC 7.2）。
+     * 只收 JPEG、PNG、WebP，格式由檔案內容判斷。
+     */
+    public CopyDetailResponse uploadImage(Long copyId, byte[] data, CurrentUser user) {
+        String contentType = ImageFiles.detectContentType(data);
+        if (contentType == null) {
+            throw new ValidationException("file", "只接受 JPEG、PNG、WebP 圖片");
+        }
+        if (data.length &gt; ImageFiles.MAX_BYTES) {
+            throw new ValidationException("file", "圖片不可超過 5 MB");
+        }
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            CopyVersion current = currentVersion(copy);
+            int versionNo = copy.startNewVersion(); // 狀態不能新增版本時（例如送審中）會丟 409，圖片也不會存
+            CopyImage image = imageRepository.save(new CopyImage(copy, contentType, data));
+            versionRepository.save(sameText(copy, current, versionNo, image.getId()));
+        });
+        return check(copyId, user);
+    }
+
+    /** 移除商品圖：建立沒有圖片的新版本再自動檢核。目前版本沒有圖片時 409 */
+    public CopyDetailResponse removeImage(Long copyId, CurrentUser user) {
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            CopyVersion current = currentVersion(copy);
+            if (!current.hasImage()) {
+                throw new InvalidStateException("目前版本沒有圖片");
+            }
+            int versionNo = copy.startNewVersion();
+            versionRepository.save(sameText(copy, current, versionNo, null));
+        });
+        return check(copyId, user);
+    }
+
+    /** 檢核最新版本：DRAFT → CHECKED */
+    public CopyDetailResponse check(Long copyId, CurrentUser user) {
+        // 1. 交易內：確認狀態，讀出全文、品類與規則
+        CheckInput input = tx.execute(status -&gt; {
+            Copy copy = findEditable(copyId, user);
+            copy.getStatus().check(); // 只先確認「現在可以檢核」，狀態最後才真正改變
+            CopyVersion version = currentVersion(copy);
+            Category category = copy.getProduct().getCategory();
+            List&lt;ComplianceRule&gt; rules = ruleRepository.findByCategoryIdAndEnabledTrue(category.getId());
+            LlmImage image = null;
+            if (version.hasImage()) {
+                CopyImage copyImage = imageRepository.findById(version.getImageId()).orElseThrow();
+                image = new LlmImage(copyImage.getContent(), copyImage.getContentType());
+            }
+            return new CheckInput(version.getId(), version.getVersionNo(), version.fullText(), category.getName(),
+                    category.getLegalSummary(), rules, image, category.getImageCheckGuide());
+        });
+
+        // 2. 交易外：規則比對＋語意判斷（LLM）
+        List&lt;Detection&gt; detections = complianceChecker.check(input.fullText(), input.categoryName(),
+                input.legalSummary(), input.rules());
+
+        // 2b. 交易外：有附圖時，讀出圖上文字並用同一套規則檢核，再找違規畫面元素（SPEC 5.1 第 8 步）
+        ImageCheck imageCheck = input.image() == null ? null : checkImage(input);
+
+        // 3. 交易內：存結果、改狀態
+        tx.executeWithoutResult(status -&gt; {
+            Copy copy = copyRepository.findById(copyId).orElseThrow();
+            if (copy.getCurrentVersion() != input.versionNo()) {
+                throw new InvalidStateException("檢核期間文案已新增版本，請重新檢核");
+            }
+            CopyVersion version = versionRepository.findById(input.versionId()).orElseThrow();
+            findingRepository.deleteByCopyVersionId(input.versionId());
+            saveFindings(version, FindingSource.TEXT, detections);
+            if (imageCheck == null) {
+                version.attachImageText(null);
+            } else {
+                version.attachImageText(imageCheck.text());
+                saveFindings(version, FindingSource.IMAGE_TEXT, imageCheck.textDetections());
+                saveFindings(version, FindingSource.IMAGE_ELEMENT, imageCheck.elements());
+            }
+            copy.markChecked();
+        });
+        return queryService.detail(copyId, user);
+    }
+
+    /** 檢核商品圖：LLM 讀出圖上文字＋畫面元素，圖上文字再跑一次規則比對＋語意判斷 */
+    private ImageCheck checkImage(CheckInput input) {
+        ImageChecker.Result result = imageChecker.check(input.image(), input.categoryName(), input.imageCheckGuide());
+        List&lt;Detection&gt; textDetections = List.of();
+        if (!result.text().isEmpty()) {
+            textDetections = complianceChecker.check(result.text(), input.categoryName(), input.legalSummary(),
+                    input.rules());
+        }
+        return new ImageCheck(result.text(), textDetections, result.elements());
+    }
+
+    private void saveFindings(CopyVersion version, FindingSource source, List&lt;Detection&gt; detections) {
+        for (Detection detection : detections) {
+            findingRepository.save(new ComplianceFinding(version, source, detection));
+        }
+    }
+
+    /** 檢核需要的資料（在交易內讀好，交易外使用）。image 在版本沒有附圖時為 null */
+    private record CheckInput(Long versionId, int versionNo, String fullText, String categoryName,
+            String legalSummary, List&lt;ComplianceRule&gt; rules, LlmImage image, String imageCheckGuide) {
+    }
+
+    /** 商品圖的檢核結果：圖上文字、圖上文字命中的詞句、違規畫面元素 */
+    private record ImageCheck(String text, List&lt;Detection&gt; textDetections, List&lt;Detection&gt; elements) {
+    }
+
+    /** 文字和 from 一樣、圖片換成 imageId 的新版本（上傳、移除圖片用） */
+    private CopyVersion sameText(Copy copy, CopyVersion from, int versionNo, Long imageId) {
+        return new CopyVersion(copy, versionNo, from.getTitle(), from.getBullets(), from.getDescription(), null, null,
+                imageId);
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/service/CopyQueryService.java（加入，並注入 CopyImageRepository）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /** 某個版本附的商品圖；可見範圍和文案詳情相同 */
+    public ImageFile image(Long copyId, int versionNo, CurrentUser user) {
+        findViewable(copyId, user);
+        CopyVersion version = versionRepository.findByCopyIdAndVersionNo(copyId, versionNo)
+                .orElseThrow(() -&gt; new NotFoundException("找不到文案版本"));
+        if (!version.hasImage()) {
+            throw new NotFoundException("這個版本沒有圖片");
+        }
+        CopyImage image = imageRepository.findById(version.getImageId()).orElseThrow();
+        return new ImageFile(image.getContentType(), image.getContent());
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/copy/controller/CopyController.java（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /** 上傳商品圖（multipart/form-data，欄位名稱 file）：建立有新圖片的版本並自動檢核 */
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse uploadImage(@PathVariable Long id, @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal Jwt jwt) throws IOException {
+        return copyService.uploadImage(id, file.getBytes(), CurrentUser.from(jwt));
+    }
+
+    /** 移除商品圖：建立沒有圖片的版本並自動檢核 */
+    @DeleteMapping("/{id}/image")
+    @PreAuthorize("hasAnyRole('BUYER', 'ADMIN')")
+    public CopyDetailResponse removeImage(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return copyService.removeImage(id, CurrentUser.from(jwt));
+    }
+
+    /**
+     * 取得某個版本的商品圖，直接回傳圖片本體。
+     * 圖片建立後不會再改，瀏覽器可以快取；private 表示只存在使用者自己的瀏覽器
+     */
+    @GetMapping("/{id}/versions/{versionNo}/image")
+    public ResponseEntity&lt;byte[]&gt; image(@PathVariable Long id, @PathVariable int versionNo,
+            @AuthenticationPrincipal Jwt jwt) {
+        ImageFile image = queryService.image(id, versionNo, CurrentUser.from(jwt));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+                .body(image.content());
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/main/java/com/example/copycompliance/common/exception/GlobalExceptionHandler.java（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /** multipart 少了 file 欄位，或內容不是 multipart */
+    @ExceptionHandler({ MissingServletRequestPartException.class, MultipartException.class })
+    public ResponseEntity&lt;ErrorResponse&gt; handleMultipart(Exception ex) {
+        if (ex instanceof MaxUploadSizeExceededException) {
+            return badRequest("檔案太大，圖片不可超過 5 MB", Map.of("file", "圖片不可超過 5 MB"));
+        }
+        return badRequest("請選擇要上傳的檔案", Map.of("file", "請選擇要上傳的檔案"));
+    }</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>上傳、移除圖片和「新增版本」一樣：先 <code>startNewVersion()</code>（狀態不對會丟 409），再自動檢核。</li><li><code>addVersion</code> 會沿用上一版的 <code>imageId</code>：改文字不會讓圖片消失。</li><li>呼叫 vision LLM 在交易外進行（和語意判斷一樣），不佔用資料庫連線。</li><li>送審不用改：<code>ReviewService.submit</code> 本來就檢查該版本<strong>所有</strong>結果有沒有 HIGH，圖片的結果自然也算進去。</li><li>取得圖片的 API 直接回傳圖片本體，<code>Content-Type</code> 用存檔時判斷的格式。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="backend-test"><div class="step-head"><span class="step-no">步驟 7</span><h2>後端測試</h2></div><figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/copy/ImageFilesTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.copy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.example.copycompliance.copy.service.ImageFiles;
+
+/** 圖片格式由檔案開頭的位元組判斷，不看檔名 */
+class ImageFilesTest {
+
+    @Test
+    @DisplayName("認得 JPEG、PNG、WebP 的開頭")
+    void detect() {
+        assertThat(ImageFiles.detectContentType(bytes(0xFF, 0xD8, 0xFF, 0xE0, 0x00))).isEqualTo("image/jpeg");
+        assertThat(ImageFiles.detectContentType(bytes(0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00)))
+                .isEqualTo("image/png");
+        assertThat(ImageFiles.detectContentType("RIFF\0\0\0\0WEBPVP8 ".getBytes(StandardCharsets.ISO_8859_1)))
+                .isEqualTo("image/webp");
+    }
+
+    @Test
+    @DisplayName("其他檔案（例如改了副檔名的文字檔）、太短的檔案、空檔案都回傳 null")
+    void reject() {
+        assertThat(ImageFiles.detectContentType("&lt;script&gt;alert(1)&lt;/script&gt;".getBytes(StandardCharsets.UTF_8))).isNull();
+        assertThat(ImageFiles.detectContentType(bytes(0xFF, 0xD8))).isNull();
+        assertThat(ImageFiles.detectContentType("RIFF\0\0\0\0WAVE".getBytes(StandardCharsets.ISO_8859_1))).isNull();
+        assertThat(ImageFiles.detectContentType(new byte[0])).isNull();
+    }
+
+    private static byte[] bytes(int... values) {
+        byte[] result = new byte[values.length];
+        for (int i = 0; i &lt; values.length; i++) {
+            result[i] = (byte) values[i];
+        }
+        return result;
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/compliance/service/ImageCheckerTest.java</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">package com.example.copycompliance.compliance.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.example.copycompliance.compliance.engine.Detection;
+import com.example.copycompliance.compliance.entity.Detector;
+import com.example.copycompliance.compliance.entity.RiskLevel;
+import com.example.copycompliance.compliance.service.ImageChecker.VisionElement;
+import com.example.copycompliance.llm.LlmJsonCaller;
+
+/** LLM 回傳的畫面元素要先驗證，不完整或等級不合法的丟掉 */
+class ImageCheckerTest {
+
+    private final ImageChecker checker = new ImageChecker(mock(LlmJsonCaller.class));
+
+    @Test
+    @DisplayName("合法的畫面元素轉成沒有位置的 Detection；不合法的丟棄")
+    void toDetections() {
+        List&lt;Detection&gt; detections = checker.toDetections(List.of(
+                new VisionElement("穿白袍的醫師拿著商品", "HIGH", "食安法第 28 條第 2 項", "醫療意象", "換成一般人飲用的情境"),
+                new VisionElement("體重計", "LOW", "準則第 4 條", "等級不合法", null),
+                new VisionElement("", "HIGH", "x", "沒有描述", null),
+                new VisionElement("量尺", "MEDIUM", "準則第 4 條", " ", null)));
+
+        assertThat(detections).hasSize(1);
+        Detection d = detections.get(0);
+        assertThat(d.matchedText()).isEqualTo("穿白袍的醫師拿著商品");
+        assertThat(d.detector()).isEqualTo(Detector.LLM);
+        assertThat(d.riskLevel()).isEqualTo(RiskLevel.HIGH);
+        assertThat(d.start()).isZero();
+        assertThat(d.end()).isZero();
+    }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/llm/OpenAiCompatibleLlmClientTest.java（加入；LlmProperties 建構子補上 "vision-model"）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    @Test
+    @DisplayName("帶圖片呼叫：改用 vision model，user 訊息是「文字＋圖片 data URL」")
+    void chatWithImage() {
+        server.expect(requestTo("https://llm.example.com/v1/chat/completions"))
+                .andExpect(jsonPath("$.model").value("vision-model"))
+                .andExpect(jsonPath("$.messages[1].content[0].type").value("text"))
+                .andExpect(jsonPath("$.messages[1].content[0].text").value("u"))
+                .andExpect(jsonPath("$.messages[1].content[1].type").value("image_url"))
+                .andExpect(jsonPath("$.messages[1].content[1].image_url.url").value("data:image/png;base64,AQID"))
+                .andRespond(withSuccess("""
+                        {"choices":[{"message":{"content":"{}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        LlmImage image = new LlmImage(new byte[] { 1, 2, 3 }, "image/png");
+        assertThat(client.chatWithImage("s", "u", image, LlmOptions.forCheck())).isEqualTo("{}");
+    }
+
+    @Test
+    @DisplayName("沒設定 vision model 時不呼叫服務，直接丟 LlmBadResponseException")
+    void chatWithImageWithoutVisionModel() {
+        OpenAiCompatibleLlmClient noVision = new OpenAiCompatibleLlmClient(builder.build(),
+                new LlmProperties("https://llm.example.com/v1", "key-123", "free-model", 30, ""));
+
+        assertThatThrownBy(() -&gt; noVision.chatWithImage("s", "u", new LlmImage(new byte[] { 1 }, "image/png"),
+                LlmOptions.forCheck())).isInstanceOf(LlmBadResponseException.class)
+                .hasMessageContaining("LLM_VISION_MODEL");
+    }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/test/java/com/example/copycompliance/copy/CopyApiTest.java（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-java">    /** 假的 PNG：只要開頭是 PNG 的 8 個位元組，後端就認得是 PNG（內容不重要，LLM 是 mock） */
+    private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+
+    private static MockMultipartFile png() {
+        return new MockMultipartFile("file", "tea.png", "image/png", PNG);
+    }
+
+    @Test
+    @DisplayName("上傳商品圖：建立新版本並檢核圖上文字與畫面元素，圖片有 HIGH 也不能送審")
+    void uploadImage() throws Exception {
+        when(llmClient.chatWithImage(contains("圖片審查員"), anyString(), any(), any())).thenReturn("""
+                {"text": "三高族群首選\\n冷泡烏龍",
+                 "elements": [{"element": "穿白袍的醫師拿著商品", "riskLevel": "HIGH", "legalBasis": "食安法第 28 條第 2 項",
+                               "reason": "醫療意象", "suggestion": "換成一般人飲用的情境"}]}""");
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.buyer()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("CHECKED"))
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(2))
+                .andExpect(jsonPath("$.currentVersion.title").value("冷泡烏龍"))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(true))
+                .andExpect(jsonPath("$.currentVersion.imageText").value("三高族群首選\n冷泡烏龍"))
+                .andExpect(jsonPath("$.check.summary.high").value(2))
+                .andExpect(jsonPath("$.check.submittable").value(false))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_TEXT')].matchedText")
+                        .value(Matchers.contains("三高族群")))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_TEXT')].start").value(Matchers.contains(0)))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_ELEMENT')].matchedText")
+                        .value(Matchers.contains("穿白袍的醫師拿著商品")));
+
+        // 圖片本體：原封不動傳回來，Content-Type 是後端判斷的格式
+        mockMvc.perform(get("/api/v1/copies/" + copyId + "/versions/2/image").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(PNG));
+        mockMvc.perform(get("/api/v1/copies/" + copyId + "/versions/1/image").with(TestUsers.buyer()))
+                .andExpect(status().isNotFound());
+
+        // 送審被擋
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/submit").with(TestUsers.buyer()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("HIGH_RISK_EXISTS"));
+    }
+
+    @Test
+    @DisplayName("改文字時沿用上一版的圖片；移除圖片後圖片的檢核結果消失，可以送審")
+    void keepAndRemoveImage() throws Exception {
+        when(llmClient.chatWithImage(contains("圖片審查員"), anyString(), any(), any())).thenReturn("""
+                {"text": "", "elements": [{"element": "體重計", "riskLevel": "HIGH", "legalBasis": "準則第 4 條", "reason": "暗示減重"}]}""");
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.buyer()))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/versions").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"title": "冷泡烏龍 新版", "bullets": ["清香回甘", "冷熱皆宜", "方便攜帶"], "description": "清爽順口"}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(3))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(true))
+                .andExpect(jsonPath("$.currentVersion.imageText").value(""))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_ELEMENT')].matchedText")
+                        .value(Matchers.contains("體重計")));
+
+        mockMvc.perform(delete("/api/v1/copies/" + copyId + "/image").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(4))
+                .andExpect(jsonPath("$.currentVersion.title").value("冷泡烏龍 新版"))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(false))
+                .andExpect(jsonPath("$.currentVersion.imageText").doesNotExist())
+                .andExpect(jsonPath("$.check.findings.length()").value(0))
+                .andExpect(jsonPath("$.check.submittable").value(true));
+
+        // 已經沒有圖片了，再移除一次是不合法的狀態
+        mockMvc.perform(delete("/api/v1/copies/" + copyId + "/image").with(TestUsers.buyer()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    @Test
+    @DisplayName("上傳圖片：不是圖片（只改了副檔名）回 400，不建立新版本")
+    void uploadNotImage() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        MockMultipartFile fake = new MockMultipartFile("file", "fake.png", "image/png", "&lt;svg&gt;&lt;/svg&gt;".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(fake).with(TestUsers.buyer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.details.file").exists());
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(1));
+    }
+
+    @Test
+    @DisplayName("上傳圖片：審核主管不能操作")
+    void uploadImageForbiddenForReviewer() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.reviewer()))
+                .andExpect(status().isForbidden());
+    }</code></pre></figure>
+<p>CopyApiTest 要多 import <code>multipart</code>、<code>delete</code>、<code>content</code>、<code>header</code> 與 <code>MockMultipartFile</code>。</p>
+<figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew test</code></pre></figure>
+<div class="box check"><span class="label">檢查點</span><p>BUILD SUCCESSFUL。假的 PNG 只有開頭 8 個位元組是 PNG 格式，因為 LLM 是 mock，內容不重要。</p></div>
+<details class="trouble"><summary>測試回 502，log 寫「LLM 回覆不是合法 JSON」</summary><div><p>Java 文字區塊（<code>"""</code>）裡的 <code>\n</code> 會變成真的換行，放在 JSON 字串中是不合法的。假回覆裡要寫 <code>\\n</code>，JSON 收到的才是 <code>\n</code>。</p></div></details><label class="done-toggle"><input type="checkbox" data-step="backend-test"> 我完成這個步驟了</label></section><section class="step" id="frontend-model"><div class="step-head"><span class="step-no">步驟 8</span><h2>前端：型別、service 與品類表單</h2></div><figure class="code"><figcaption><span><span class="path">src/app/core/api/models.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// Category、CategoryRequest：在 imageStyleGuide 下面加
+  /** 圖片檢核規範：禁止出現的畫面元素，每行「元素｜等級｜依據｜理由」；null 時只檢核圖上文字 */
+  imageCheckGuide: string | null;
+
+// Finding 上面新增型別，Finding 加 source 欄位
+/** 檢核結果出自哪裡：TEXT 文案、IMAGE_TEXT 商品圖上的文字、IMAGE_ELEMENT 商品圖的畫面元素 */
+export type FindingSource = 'TEXT' | 'IMAGE_TEXT' | 'IMAGE_ELEMENT';
+
+export interface Finding {
+  ...
+  riskLevel: RiskLevel;
+  source: FindingSource;
+  detector: Detector;
+  ...
+}
+
+// VersionContent：在 imagePrompt 下面加
+  hasImage: boolean;
+  imageText: string | null;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/core/api/copy.service.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  /**
+   * 上傳商品圖（multipart，欄位 file）：後端以目前文字＋新圖片建立新版本並自動檢核。
+   * 只收 JPEG、PNG、WebP，5 MB 以內，否則後端回 400 VALIDATION_ERROR
+   */
+  uploadImage(id: number, file: File): Observable&lt;CopyDetail&gt; {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post&lt;CopyDetail&gt;(`${this.url}/${id}/image`, form);
+  }
+
+  /** 移除商品圖：建立沒有圖片的新版本並自動檢核 */
+  removeImage(id: number): Observable&lt;CopyDetail&gt; {
+    return this.http.delete&lt;CopyDetail&gt;(`${this.url}/${id}/image`);
+  }
+
+  /** 下載某個版本的商品圖（要帶 token，所以用 HttpClient 取 Blob，不能直接放在 &lt;img src&gt;） */
+  image(id: number, versionNo: number): Observable&lt;Blob&gt; {
+    return this.http.get(`${this.url}/${id}/versions/${versionNo}/image`, { responseType: 'blob' });
+  }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/core/api/copy.service.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+
+import { CopyService } from './copy.service';
+
+/** 商品圖相關的三個 API：上傳用 FormData、移除用 DELETE、下載取 Blob */
+describe('CopyService（商品圖）', () =&gt; {
+  let service: CopyService;
+  let httpTesting: HttpTestingController;
+
+  beforeEach(() =&gt; {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(CopyService);
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() =&gt; httpTesting.verify());
+
+  it('uploadImage() 用 multipart 的 file 欄位 POST /copies/{id}/image', () =&gt; {
+    const file = new File(['png'], 'tea.png', { type: 'image/png' });
+    service.uploadImage(7, file).subscribe();
+
+    const req = httpTesting.expectOne('/api/v1/copies/7/image');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body instanceof FormData).toBeTrue();
+    expect((req.request.body as FormData).get('file')).toBe(file);
+    req.flush({});
+  });
+
+  it('removeImage() 會 DELETE /copies/{id}/image', () =&gt; {
+    service.removeImage(7).subscribe();
+
+    const req = httpTesting.expectOne('/api/v1/copies/7/image');
+    expect(req.request.method).toBe('DELETE');
+    req.flush({});
+  });
+
+  it('image() 以 Blob 下載某個版本的圖片', () =&gt; {
+    let result: Blob | undefined;
+    service.image(7, 2).subscribe((blob) =&gt; (result = blob));
+
+    const req = httpTesting.expectOne('/api/v1/copies/7/versions/2/image');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['png'], { type: 'image/png' }));
+    expect(result?.type).toBe('image/png');
+  });
+});</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.html（在圖片風格規範下面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">    &lt;mat-form-field appearance="outline"&gt;
+      &lt;mat-label&gt;圖片檢核規範（每行：畫面元素｜風險等級｜條文依據｜理由）&lt;/mat-label&gt;
+      &lt;textarea matInput id="category-image-check" formControlName="imageCheckGuide" rows="4"&gt;&lt;/textarea&gt;
+      &lt;mat-hint&gt;例：藥丸、針筒、醫院場景｜HIGH｜食安法第 28 條第 2 項｜以醫療意象暗示醫療效能&lt;/mat-hint&gt;
+    &lt;/mat-form-field&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// form 加一個控制項（放在 imageStyleGuide 下面）
+    imageCheckGuide: [this.category?.imageCheckGuide ?? ''],
+
+// save() 的 request：空字串轉成 null
+      imageCheckGuide: v.imageCheckGuide || null,</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>上傳檔案用 <code>FormData</code>，不要自己設定 Content-Type：瀏覽器會自動加上 multipart 的 boundary。</li><li>圖片 API 需要 token，不能直接把網址放進 <code>&lt;img src&gt;</code>（瀏覽器不會帶 Authorization header），所以用 HttpClient 下載成 Blob。</li><li>加了欄位後，測試裡手寫的 Finding、VersionContent、Category 物件也要補 <code>source: 'TEXT'</code>、<code>hasImage: false</code>、<code>imageText: null</code>、<code>imageCheckGuide: null</code>。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="frontend-model"> 我完成這個步驟了</label></section><section class="step" id="frontend-image"><div class="step-head"><span class="step-no">步驟 9</span><h2>前端：商品圖元件 cc-copy-image</h2></div><figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+
+import { CopyService } from '../../core/api/copy.service';
+import { Finding, VersionContent } from '../../core/api/models';
+import { NotificationService } from '../../core/notify/notification.service';
+import { HighlightedTextComponent } from '../highlighted-text/highlighted-text.component';
+
+/** 後端接受的圖片格式與大小（後端 SPEC 4 copy_images），前端先檢查，少一次來回 */
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * 商品圖區塊（前端 SPEC 4.4）：顯示目前版本的圖片與讀出的圖上文字（依 IMAGE_TEXT 結果標色）。
+ * editable 時可以上傳、更換、移除；真正呼叫 API 由父元件處理（它要更新整份文案）。
+ * 文案編輯器與審核頁共用。
+ */
+@Component({
+  selector: 'cc-copy-image',
+  imports: [MatButtonModule, HighlightedTextComponent],
+  templateUrl: './copy-image.component.html',
+  styleUrl: './copy-image.component.scss',
+})
+export class CopyImageComponent {
+  private readonly copyService = inject(CopyService);
+  private readonly notify = inject(NotificationService);
+
+  readonly copyId = input.required&lt;number&gt;();
+  readonly version = input.required&lt;VersionContent&gt;();
+  /** source 為 IMAGE_TEXT 的結果，位置指向 version.imageText */
+  readonly findings = input&lt;Finding[]&gt;([]);
+  readonly activeFindingId = input&lt;number | null&gt;(null);
+  readonly editable = input(false);
+  readonly busy = input(false);
+
+  readonly upload = output&lt;File&gt;();
+  readonly remove = output&lt;void&gt;();
+  readonly findingClick = output&lt;number&gt;();
+
+  /** 圖片的暫時網址（blob:…）。圖片要帶 token 下載，不能直接把 API 網址放進 &lt;img src&gt; */
+  readonly imageUrl = signal&lt;string | null&gt;(null);
+
+  readonly acceptTypes = ACCEPTED_TYPES.join(',');
+
+  constructor() {
+    // 版本改變時重新下載圖片；舊的暫時網址要釋放（revoke），不然會一直佔用記憶體
+    effect((onCleanup) =&gt; {
+      const version = this.version();
+      const copyId = this.copyId();
+      this.imageUrl.set(null);
+      if (!version.hasImage) {
+        return;
+      }
+      let url: string | null = null;
+      const subscription = this.copyService.image(copyId, version.versionNo).subscribe((blob) =&gt; {
+        url = URL.createObjectURL(blob);
+        this.imageUrl.set(url);
+      });
+      onCleanup(() =&gt; {
+        subscription.unsubscribe();
+        if (url) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    });
+  }
+
+  /** 選好檔案：先檢查格式與大小，通過才交給父元件上傳 */
+  onPick(picker: HTMLInputElement): void {
+    const file = picker.files?.[0];
+    picker.value = ''; // 清空，下次選同一個檔案也會觸發 change
+    if (!file) {
+      return;
+    }
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      this.notify.error('只接受 JPEG、PNG、WebP 圖片');
+      return;
+    }
+    if (file.size &gt; MAX_BYTES) {
+      this.notify.error('圖片不可超過 5 MB');
+      return;
+    }
+    this.upload.emit(file);
+  }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;section class="copy-image"&gt;
+  &lt;div class="head"&gt;
+    &lt;h2&gt;商品圖&lt;/h2&gt;
+    @if (editable()) {
+      &lt;!-- 真正的檔案選擇框藏起來，用 Material 按鈕觸發，外觀才一致 --&gt;
+      &lt;input #picker type="file" hidden [accept]="acceptTypes" (change)="onPick(picker)" /&gt;
+      &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()"&gt;
+        {{ version().hasImage ? '換一張圖' : '上傳商品圖' }}
+      &lt;/button&gt;
+      @if (version().hasImage) {
+        &lt;button mat-button type="button" [disabled]="busy()" (click)="remove.emit()"&gt;移除圖片&lt;/button&gt;
+      }
+    }
+  &lt;/div&gt;
+
+  @if (version().hasImage) {
+    @if (imageUrl(); as url) {
+      &lt;img class="preview" [src]="url" alt="商品圖" /&gt;
+    }
+    @if (version().imageText !== null) {
+      &lt;h3&gt;圖上文字&lt;/h3&gt;
+      @if (version().imageText) {
+        &lt;div class="image-text"&gt;
+          &lt;cc-highlighted-text
+            [text]="version().imageText!"
+            [findings]="findings()"
+            [activeFindingId]="activeFindingId()"
+            (findingClick)="findingClick.emit($event)"
+          /&gt;
+        &lt;/div&gt;
+      } @else {
+        &lt;p class="tip"&gt;圖上沒有文字。&lt;/p&gt;
+      }
+    }
+  } @else {
+    &lt;p class="tip"&gt;可以附一張商品圖（JPEG、PNG、WebP，5 MB 以內），檢核時會一併檢查圖上的文字與畫面，例如醫療意象。&lt;/p&gt;
+  }
+&lt;/section&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.copy-image {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+h2 {
+  margin: 0 auto 0 0;
+  font-size: 18px;
+}
+
+h3 {
+  margin: 12px 0 4px;
+  font-size: 15px;
+}
+
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  margin-top: 12px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.image-text {
+  background: #fafafa;
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.tip {
+  color: #5f6368;
+  font-size: 14px;
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+
+import { CopyService } from '../../core/api/copy.service';
+import { Finding, VersionContent } from '../../core/api/models';
+import { NotificationService } from '../../core/notify/notification.service';
+import { CopyImageComponent } from './copy-image.component';
+
+const noImage: VersionContent = {
+  versionNo: 1,
+  title: '冷泡烏龍',
+  bullets: ['清香'],
+  description: '好茶',
+  fullText: '冷泡烏龍\n清香\n好茶',
+  imagePrompt: null,
+  hasImage: false,
+  imageText: null,
+  createdAt: '',
+};
+
+const withImage: VersionContent = { ...noImage, versionNo: 2, hasImage: true, imageText: '三高族群首選\n冷泡烏龍' };
+
+const imageTextFinding: Finding = {
+  id: 41,
+  matchedText: '三高族群',
+  start: 0,
+  end: 4,
+  riskLevel: 'HIGH',
+  source: 'IMAGE_TEXT',
+  detector: 'RULE',
+  legalBasis: '準則第 5 條第 1 款',
+  reason: '疾病族群訴求',
+  suggestion: null,
+};
+
+describe('CopyImageComponent', () =&gt; {
+  let fixture: ComponentFixture&lt;CopyImageComponent&gt;;
+  let copySpy: jasmine.SpyObj&lt;CopyService&gt;;
+  let notifySpy: jasmine.SpyObj&lt;NotificationService&gt;;
+
+  beforeEach(async () =&gt; {
+    copySpy = jasmine.createSpyObj&lt;CopyService&gt;('CopyService', ['image']);
+    copySpy.image.and.returnValue(of(new Blob(['png'], { type: 'image/png' })));
+    notifySpy = jasmine.createSpyObj&lt;NotificationService&gt;('NotificationService', ['info', 'error']);
+    await TestBed.configureTestingModule({
+      imports: [CopyImageComponent],
+      providers: [
+        { provide: CopyService, useValue: copySpy },
+        { provide: NotificationService, useValue: notifySpy },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(CopyImageComponent);
+    fixture.componentRef.setInput('copyId', 7);
+  });
+
+  it('沒有圖片時顯示說明，不下載圖片', () =&gt; {
+    fixture.componentRef.setInput('version', noImage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('可以附一張商品圖');
+    expect(copySpy.image).not.toHaveBeenCalled();
+  });
+
+  it('有圖片時下載並顯示，圖上文字依 IMAGE_TEXT 結果標色', () =&gt; {
+    fixture.componentRef.setInput('version', withImage);
+    fixture.componentRef.setInput('findings', [imageTextFinding]);
+    fixture.detectChanges();
+
+    expect(copySpy.image).toHaveBeenCalledWith(7, 2);
+    const img: HTMLImageElement = fixture.nativeElement.querySelector('img.preview');
+    expect(img.src).toMatch(/^blob:/);
+    expect(fixture.nativeElement.querySelector('.image-text .risk').textContent).toBe('三高族群');
+  });
+
+  it('唯讀時不顯示上傳按鈕；可編輯時依有沒有圖片顯示「上傳商品圖」或「換一張圖」', () =&gt; {
+    fixture.componentRef.setInput('version', noImage);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button').textContent).toContain('上傳商品圖');
+
+    fixture.componentRef.setInput('version', withImage);
+    fixture.detectChanges();
+    const labels = Array.from&lt;HTMLButtonElement&gt;(fixture.nativeElement.querySelectorAll('button')).map((b) =&gt;
+      b.textContent?.trim(),
+    );
+    expect(labels).toEqual(['換一張圖', '移除圖片']);
+  });
+
+  it('選檔：格式或大小不符時顯示錯誤，不送出；符合時送出 upload', () =&gt; {
+    fixture.componentRef.setInput('version', noImage);
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    const emitted: File[] = [];
+    fixture.componentInstance.upload.subscribe((file) =&gt; emitted.push(file));
+
+    const pick = (file: File) =&gt; {
+      const picker = { files: [file], value: 'C:\\fakepath\\x' } as unknown as HTMLInputElement;
+      fixture.componentInstance.onPick(picker);
+      expect(picker.value).toBe(''); // 清空，下次選同一個檔案也會觸發
+    };
+
+    pick(new File(['gif'], 'a.gif', { type: 'image/gif' }));
+    pick(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
+    expect(notifySpy.error).toHaveBeenCalledTimes(2);
+    expect(emitted.length).toBe(0);
+
+    const ok = new File(['png'], 'tea.png', { type: 'image/png' });
+    pick(ok);
+    expect(emitted).toEqual([ok]);
+  });
+});</code></pre></figure>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>放在 <code>shared/</code>：文案編輯器與審核頁都會用到。</li><li>元件只負責顯示與選檔，真正上傳由父元件呼叫 API（它要用回傳的整份文案更新畫面）。</li><li><code>URL.createObjectURL</code> 產生的 <code>blob:</code> 網址用完要 <code>revokeObjectURL</code>，<code>effect</code> 的 <code>onCleanup</code> 會在版本改變或元件消失時執行。</li><li>圖上文字直接重用 <code>cc-highlighted-text</code>：位置指向 <code>imageText</code>，所以只傳 <code>IMAGE_TEXT</code> 的結果。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="frontend-image"> 我完成這個步驟了</label></section><section class="step" id="frontend-wire"><div class="step-head"><span class="step-no">步驟 10</span><h2>前端：接到編輯器、結果清單與審核頁</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, computed, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+
+import { Finding, FindingSource } from '../../../core/api/models';
+import { RiskBadgeComponent } from '../../../shared/risk-badge/risk-badge.component';
+import { extractExamples, extractReplacement } from '../copy-text';
+
+/** 圖片結果的標籤；文案文字（TEXT）不顯示標籤 */
+const SOURCE_LABELS: Record&lt;FindingSource, string | null&gt; = {
+  TEXT: null,
+  IMAGE_TEXT: '圖上文字',
+  IMAGE_ELEMENT: '圖片畫面',
+};
+
+/**
+ * 檢核結果清單：文案文字的結果在前，圖片的結果在後（各自依後端順序）。
+ * 文案編輯器與審核頁共用；readonly 時不顯示操作按鈕。
+ */
+@Component({
+  selector: 'cc-finding-list',
+  imports: [MatButtonModule, RiskBadgeComponent],
+  templateUrl: './finding-list.component.html',
+  styleUrl: './finding-list.component.scss',
+})
+export class FindingListComponent {
+  readonly findings = input&lt;Finding[]&gt;([]);
+  readonly activeFindingId = input&lt;number | null&gt;(null);
+  readonly readonly = input(false);
+  readonly busy = input(false);
+  /** 左欄是否在編輯表單模式 */
+  readonly editing = input(false);
+  /** 正在「修改這裡」的 finding，它的例句會顯示成按鈕 */
+  readonly editingFindingId = input&lt;number | null&gt;(null);
+
+  readonly selectFinding = output&lt;number&gt;();
+  readonly adopt = output&lt;Finding&gt;();
+  readonly editAt = output&lt;Finding&gt;();
+  readonly useExample = output&lt;string&gt;();
+
+  /** 文案文字在前、圖片在後。filter 會保留原本順序 */
+  readonly ordered = computed(() =&gt; [
+    ...this.findings().filter((f) =&gt; f.source === 'TEXT'),
+    ...this.findings().filter((f) =&gt; f.source !== 'TEXT'),
+  ]);
+
+  sourceLabel(finding: Finding): string | null {
+    return SOURCE_LABELS[finding.source];
+  }
+
+  /** 圖片的結果沒辦法在編輯器裡改字，只能換一張圖 */
+  isImage(finding: Finding): boolean {
+    return finding.source !== 'TEXT';
+  }
+
+  canAdopt(finding: Finding): boolean {
+    return extractReplacement(finding.suggestion) !== null;
+  }
+
+  examplesOf(finding: Finding): string[] {
+    return extractExamples(finding.suggestion);
+  }
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">@if (findings().length === 0) {
+  &lt;p class="empty"&gt;沒有發現風險詞句。&lt;/p&gt;
+}
+&lt;ol class="list"&gt;
+  @for (f of ordered(); track f.id) {
+    &lt;li [id]="'finding-' + f.id" class="item" [class.active]="f.id === activeFindingId()" (click)="selectFinding.emit(f.id)"&gt;
+      &lt;div class="head"&gt;
+        &lt;cc-risk-badge [level]="f.riskLevel" /&gt;
+        &lt;strong class="matched"&gt;「{{ f.matchedText }}」&lt;/strong&gt;
+        @if (sourceLabel(f); as label) {
+          &lt;span class="source"&gt;{{ label }}&lt;/span&gt;
+        }
+        &lt;span class="detector"&gt;{{ f.detector === 'RULE' ? '規則' : 'AI 判斷' }}&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;dl&gt;
+        &lt;dt&gt;條文依據&lt;/dt&gt;
+        &lt;dd&gt;{{ f.legalBasis }}&lt;/dd&gt;
+        &lt;dt&gt;理由&lt;/dt&gt;
+        &lt;dd&gt;{{ f.reason }}&lt;/dd&gt;
+        @if (f.suggestion) {
+          &lt;dt&gt;改寫建議&lt;/dt&gt;
+          &lt;dd&gt;{{ f.suggestion }}&lt;/dd&gt;
+        }
+      &lt;/dl&gt;
+      @if (!readonly() &amp;&amp; isImage(f)) {
+        &lt;p class="image-tip"&gt;圖片無法直接改字，請換一張符合規範的圖片。&lt;/p&gt;
+      } @else if (!readonly()) {
+        &lt;!-- 編輯中不提供「採用建議」：它會直接存新版本，蓋掉表單裡還沒儲存的修改 --&gt;
+        @if (!editing() &amp;&amp; canAdopt(f)) {
+          &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="adopt.emit(f); $event.stopPropagation()"&gt;
+            採用建議
+          &lt;/button&gt;
+        } @else {
+          &lt;button mat-button type="button" [disabled]="busy()" (click)="editAt.emit(f); $event.stopPropagation()"&gt;
+            修改這裡
+          &lt;/button&gt;
+        }
+        @if (f.id === editingFindingId() &amp;&amp; examplesOf(f).length &gt; 0) {
+          &lt;div class="examples"&gt;
+            &lt;span&gt;套用例句：&lt;/span&gt;
+            @for (example of examplesOf(f); track example) {
+              &lt;button mat-stroked-button type="button" (click)="useExample.emit(example); $event.stopPropagation()"&gt;
+                {{ example }}
+              &lt;/button&gt;
+            }
+          &lt;/div&gt;
+        }
+      }
+    &lt;/li&gt;
+  }
+&lt;/ol&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.scss（加在最後）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.source {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8f0fe;
+  color: #1a5fb4;
+}
+
+.image-tip {
+  margin: 0;
+  font-size: 14px;
+  color: #5f6368;
+}</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// copy-editor.component.ts
+// 1. imports 陣列加入 CopyImageComponent（記得 import）
+// 2. findings 下面加兩個 computed：
+  /** 文案文字的結果：位置指向 fullText，標色與「修改這裡」只能用這些 */
+  readonly textFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'TEXT'));
+  /** 圖上文字的結果：位置指向 imageText */
+  readonly imageTextFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'IMAGE_TEXT'));
+
+// 3. 標色檢視改用 textFindings（copy-editor.component.html）
+          &lt;cc-highlighted-text
+            [text]="c.currentVersion.fullText"
+            [findings]="textFindings()"
+            ...</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  /** 上傳或更換商品圖：後端以目前的文字＋新圖片建立新版本並重新檢核 */
+  uploadImage(file: File): void {
+    this.run(this.copyService.uploadImage(Number(this.id()), file), '已上傳商品圖並重新檢核');
+  }
+
+  removeImage(): void {
+    this.run(this.copyService.removeImage(Number(this.id())), '已移除商品圖並重新檢核');
+  }</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（放在標色檢視與「圖文 prompt」之間）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">      &lt;!-- 編輯文字時不能換圖：上傳會用「已儲存」的文字建立新版本，表單裡還沒存的修改會不見 --&gt;
+      &lt;cc-copy-image
+        [copyId]="c.id"
+        [version]="c.currentVersion"
+        [findings]="imageTextFindings()"
+        [activeFindingId]="activeFindingId()"
+        [editable]="editable() &amp;&amp; !editing()"
+        [busy]="busy()"
+        (upload)="uploadImage($event)"
+        (remove)="removeImage()"
+        (findingClick)="selectFinding($event)" /&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// review-page.component.ts：imports 加入 CopyImageComponent，findings 下面加
+  /** 文案文字的結果（位置指向 fullText）；圖上文字的結果（位置指向 imageText） */
+  readonly textFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'TEXT'));
+  readonly imageTextFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'IMAGE_TEXT'));</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.html（左欄改成）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">  &lt;div class="columns"&gt;
+    &lt;section&gt;
+      &lt;div class="text-box"&gt;
+        &lt;cc-highlighted-text
+          [text]="c.currentVersion.fullText"
+          [findings]="textFindings()"
+          [activeFindingId]="activeFindingId()"
+          (findingClick)="selectFinding($event)" /&gt;
+      &lt;/div&gt;
+      @if (c.currentVersion.hasImage) {
+        &lt;cc-copy-image
+          [copyId]="c.id"
+          [version]="c.currentVersion"
+          [findings]="imageTextFindings()"
+          [activeFindingId]="activeFindingId()"
+          (findingClick)="selectFinding($event)" /&gt;
+      }
+    &lt;/section&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.spec.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  it('附圖時：圖片的結果不標在文案上；清單標示「圖片畫面」，不提供改字按鈕', () =&gt; {
+    const element: Finding = {
+      ...detail.check!.findings[0],
+      id: 32,
+      matchedText: '穿白袍的醫師',
+      start: 0,
+      end: 0,
+      riskLevel: 'HIGH',
+      source: 'IMAGE_ELEMENT',
+      detector: 'LLM',
+    };
+    fixture.componentInstance.copy.set({
+      ...detail,
+      currentVersion: { ...detail.currentVersion, hasImage: true, imageText: '' },
+      check: { ...detail.check!, findings: [element, ...detail.check!.findings] },
+    });
+    fixture.detectChanges();
+
+    // 文案上只標文案的結果（位置 0～0 的圖片結果不能套到 fullText 上）
+    const risks = fixture.nativeElement.querySelectorAll('.text-box cc-highlighted-text .risk');
+    expect(Array.from&lt;HTMLElement&gt;(risks).map((r) =&gt; r.textContent)).toEqual(['增強免疫力']);
+
+    // 清單：文案的結果在前，圖片的在後；圖片的只有說明，沒有按鈕
+    const items = fixture.nativeElement.querySelectorAll('cc-finding-list li');
+    expect(items[0].textContent).toContain('增強免疫力');
+    expect(items[1].querySelector('.source').textContent).toBe('圖片畫面');
+    expect(items[1].querySelector('button')).toBeNull();
+    expect(items[1].textContent).toContain('請換一張');
+  });
+
+  it('上傳商品圖：呼叫 API 並顯示新版本', () =&gt; {
+    const file = new File(['png'], 'tea.png', { type: 'image/png' });
+    copySpy.uploadImage.and.returnValue(
+      of({ ...detail, currentVersion: { ...detail.currentVersion, versionNo: 2, hasImage: true, imageText: '' } }),
+    );
+
+    fixture.componentInstance.uploadImage(file);
+    fixture.detectChanges();
+
+    expect(copySpy.uploadImage).toHaveBeenCalledWith(7, file);
+    expect(fixture.nativeElement.querySelector('cc-copy-image img.preview')).not.toBeNull();
+  });
+
+  it('編輯文字時不能換圖（上傳會用已儲存的文字，表單裡的修改會不見）', () =&gt; {
+    const uploadButton = () =&gt;
+      Array.from&lt;HTMLButtonElement&gt;(fixture.nativeElement.querySelectorAll('cc-copy-image button')).find((b) =&gt;
+        b.textContent?.includes('上傳商品圖'),
+      );
+    expect(uploadButton()).toBeDefined();
+
+    fixture.componentInstance.startEdit();
+    fixture.detectChanges();
+    expect(uploadButton()).toBeUndefined();
+  });</code></pre></figure>
+<p>editor spec 的 <code>createSpyObj</code> 清單要加 <code>'uploadImage'</code>、<code>'removeImage'</code>、<code>'image'</code>，並在 beforeEach 讓 <code>image</code> 回傳一個 Blob。</p>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li><strong>最容易漏掉的一步</strong>：文案的標色只能用 <code>source</code> 為 <code>TEXT</code> 的結果。圖片結果的位置不是指向 fullText，混進去會標錯字。</li><li>編輯表單打開時不顯示上傳按鈕：上傳會用「已儲存」的文字建立新版本，表單裡還沒存的修改會不見。</li><li>圖片的結果不給「採用建議」「修改這裡」，改成提示換圖。</li></ul></div>
+<figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">npm test
+npm run build</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="frontend-wire"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 11</span><h2>試試看</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash"># .env 設定 LLM_VISION_MODEL=qwen/qwen3.8-27b
+./gradlew bootRun      # 後端（會執行 V16）
+npm start              # 前端</code></pre></figure>
+<ol class="plain">
+<li>準備一張測試圖：上面寫「三高族群首選」，並放一顆藥丸或聽診器的圖示（可以用簡報軟體做，另存成 PNG）。</li>
+<li>buyer 匯入一篇合規文案 → 在「商品圖」區塊按「上傳商品圖」。</li>
+<li>出現新版本，商品圖下方顯示「圖上文字」，「三高族群」標成高風險。</li>
+<li>右欄最下面出現「圖上文字」「圖片畫面」的結果，例如「聽診器」「膠囊」，送審按鈕不能按。</li>
+<li>按「移除圖片」→ 又一個新版本，圖片的結果消失，可以送審。</li>
+<li>admin 登入 → 品類 → 編輯「食品」，看到「圖片檢核規範」。</li>
+</ol>
+<div class="box check"><span class="label">檢查點</span><p>實測（qwen/qwen3.8-27b，約 4 秒）：圖上文字一字不差讀出「三高族群首選／冷泡烏龍／清香回甘」；規則抓到「三高族群」（HIGH），畫面元素抓到聽診器與膠囊（HIGH，食安法第 28 條第 2 項）。</p></div>
+<details class="trouble"><summary>上傳後回 502「尚未設定 LLM_VISION_MODEL，無法檢核圖片」</summary><div><p>在 .env 設定 <code>LLM_VISION_MODEL</code> 後重新啟動後端。圖片已經存成新版本（狀態 DRAFT），設定好之後按「重新檢核」；不想等也可以按「移除圖片」。</p></div></details>
+<details class="trouble"><summary>上傳回 400「檔案太大」</summary><div><p>單張限制 5 MB。用小畫家或線上工具把圖縮小，或另存成 JPEG。</p></div></details>
+<details class="trouble"><summary>後端啟動失敗：Schema-validation: wrong column type … content</summary><div><p>CopyImage 的 <code>content</code> 要同時有 <code>@Lob</code> 與 <code>columnDefinition = "LONGBLOB"</code>。</p></div></details>
+<div class="box warn"><span class="label">注意</span><p>AI 判斷圖片不是百分之百準：可能漏看小字或誤判。系統結果只是風險提示，上架前仍需人工確認。</p></div><label class="done-toggle"><input type="checkbox" data-step="run"> 我完成這個步驟了</label></section><section class="step" id="commit"><div class="step-head"><span class="step-no">步驟 12</span><h2>提交到 Git</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">git checkout -b feature/image-check
+git add .
+git commit -m "feat: 商品圖檢核（圖上文字與畫面元素）"
+git push -u origin feature/image-check</code></pre></figure>
+<p>前後端兩個 repo 都要各自提交，再分別開 Pull Request 合併到 <code>develop</code>。</p><label class="done-toggle"><input type="checkbox" data-step="commit"> 我完成這個步驟了</label></section><div class="chapter-nav"><a class="prev" href="ch20-image-prompt.html"><small>上一章・共用</small>第 20 章 延伸：圖文 prompt</a><span class="disabled next"><small>下一章</small>沒有了</span></div></main></div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/groovy.min.js"></script>
+<script>
+(function () {
+  // 手機版：步驟目錄預設收合
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    var d = document.querySelector('.toc details'); if (d) d.open = false;
+  }
+  // 複製按鈕
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('figure').querySelector('code').innerText;
+      var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = '複製'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(btn); });
+      } catch (e) { selectCode(btn); }
+    });
+  });
+  function selectCode(btn) {
+    var el = btn.closest('figure').querySelector('code');
+    var range = document.createRange(); range.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = '請按 Ctrl+C';
+  }
+
+  // 進度（只存在自己的瀏覽器）
+  var KEY = document.querySelector('.page').dataset.progressKey;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done-toggle input'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var id = b.dataset.step; b.checked = !!state[id];
+      var link = document.querySelector('.toc a[href="#' + id + '"]');
+      if (link) link.classList.toggle('done', b.checked);
+      if (b.checked) done++;
+    });
+    var bar = document.querySelector('.progress-bar span');
+    if (bar) bar.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var txt = document.querySelector('.progress-text');
+    if (txt) txt.textContent = '已完成 ' + done + ' / ' + boxes.length + ' 個步驟';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.dataset.step] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+
+  // 語法上色（CDN 載入失敗時就維持純文字）
+  if (window.hljs) {
+    document.querySelectorAll('figure.code code[class*="language-"]').forEach(function (el) { window.hljs.highlightElement(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -13,6 +13,13 @@ public interface LlmClient {
      */
     String chat(String systemPrompt, String userPrompt, LlmOptions options);
 
+    /**
+     * 帶一張圖片呼叫「看得懂圖片」的模型（vision model），例外與 chat 相同。
+     *
+     * @return 模型回覆的文字（應該是 JSON，由呼叫端解析與驗證）
+     */
+    String chatWithImage(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options);
+
     /** 目前使用的模型名稱，會記錄在文案版本上 */
     String modelName();
 }

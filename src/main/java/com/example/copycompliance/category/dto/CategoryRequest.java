@@ -13,5 +13,6 @@ public record CategoryRequest(
         String legalSummary,
         String brandGuide,
         String imageStyleGuide,
+        String imageCheckGuide,
         boolean enabled) {
 }

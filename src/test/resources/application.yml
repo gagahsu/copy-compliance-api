@@ -24,6 +24,7 @@ app:
     base-url: http://localhost:9
     api-key: test
     model: test-model
+    vision-model: test-vision-model
     timeout-seconds: 5
   compliance:
     semantic-check-enabled: true

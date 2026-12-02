@@ -9,6 +9,11 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # 商品圖上限 5 MB（SPEC 4 copy_images），請求本身多留一點給其他欄位
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     hibernate:
       # 資料表由 Flyway 建立；Hibernate 只檢查 Entity 與資料表是否一致
@@ -29,6 +34,8 @@ app:
     base-url: ${LLM_BASE_URL:}
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
+    # 看得懂圖片的模型，檢核商品圖用（Groq：qwen/qwen3.8-27b）。沒設定時有附圖的文案無法檢核
+    vision-model: ${LLM_VISION_MODEL:}
     timeout-seconds: 30
   compliance:
     # 語意判斷層（LLM）。沒有 LLM 可用時可設為 false，只用規則比對層

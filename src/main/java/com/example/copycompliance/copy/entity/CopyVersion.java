@@ -22,7 +22,7 @@ import jakarta.persistence.Table;
 /**
  * 文案版本（對應資料表 copy_versions）。
  * 建立後文案內容不再改變，每次修改文案都新增一個版本。
- * 唯一的例外是 imagePrompt：它是依這個版本另外產生的附加資料，不是文案內容，可以重新產生。
+ * 例外是 imagePrompt 與 imageText：它們是依這個版本另外產生的附加資料，不是文案內容，可以重新產生。
  */
 @Entity
 @Table(name = "copy_versions")
@@ -60,11 +60,19 @@ public class CopyVersion extends BaseEntity {
     @Column(name = "image_prompt", columnDefinition = "TEXT")
     private String imagePrompt;
 
+    /** 這個版本附的商品圖（copy_images.id）；沒有圖片為 null */
+    @Column(name = "image_id")
+    private Long imageId;
+
+    /** 檢核時從商品圖讀出的文字；圖上文字的檢核結果位置指向這份文字 */
+    @Column(name = "image_text", columnDefinition = "TEXT")
+    private String imageText;
+
     protected CopyVersion() {
     }
 
     public CopyVersion(Copy copy, int versionNo, String title, List<String> bullets, String description,
-            Long templateId, String llmModel) {
+            Long templateId, String llmModel, Long imageId) {
         this.copy = copy;
         this.versionNo = versionNo;
         this.title = title;
@@ -72,6 +80,7 @@ public class CopyVersion extends BaseEntity {
         this.description = description;
         this.templateId = templateId;
         this.llmModel = llmModel;
+        this.imageId = imageId;
     }
 
     /** 檢核全文（SPEC 第 4 節的組合規則） */
@@ -113,6 +122,23 @@ public class CopyVersion extends BaseEntity {
 
     public String getImagePrompt() {
         return imagePrompt;
+    }
+
+    public Long getImageId() {
+        return imageId;
+    }
+
+    public boolean hasImage() {
+        return imageId != null;
+    }
+
+    public String getImageText() {
+        return imageText;
+    }
+
+    /** 存入（或覆蓋）檢核時讀出的圖上文字 */
+    public void attachImageText(String imageText) {
+        this.imageText = imageText;
     }
 
     /** 存入（或覆蓋）圖片 prompt。不影響文案內容與檢核結果 */

@@ -35,7 +35,7 @@ class CategoryRepositoryTest {
     @Test
     @DisplayName("停用的品類不會被查出來")
     void disabledCategoryIsNotReturned() {
-        categoryRepository.save(new Category("TEST_OFF", "停用品類", null, null, null, false));
+        categoryRepository.save(new Category("TEST_OFF", "停用品類", null, null, null, null, false));
 
         List<Category> categories = categoryRepository.findByEnabledTrueOrderByIdAsc();
 

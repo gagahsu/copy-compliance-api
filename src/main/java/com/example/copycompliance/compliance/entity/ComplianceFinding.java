@@ -32,6 +32,11 @@ public class ComplianceFinding extends BaseEntity {
     @Column(name = "rule_id")
     private Long ruleId;
 
+    /** 結果出自文案文字、圖上文字或圖片畫面元素 */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private FindingSource source;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Detector detector;
@@ -39,6 +44,7 @@ public class ComplianceFinding extends BaseEntity {
     @Column(name = "matched_text", nullable = false, length = 300)
     private String matchedText;
 
+    /** TEXT 指向檢核全文、IMAGE_TEXT 指向版本的 imageText；IMAGE_ELEMENT 沒有位置，固定為 0 */
     @Column(name = "start_pos", nullable = false)
     private int startPos;
 
@@ -61,8 +67,9 @@ public class ComplianceFinding extends BaseEntity {
     protected ComplianceFinding() {
     }
 
-    public ComplianceFinding(CopyVersion copyVersion, Detection d) {
+    public ComplianceFinding(CopyVersion copyVersion, FindingSource source, Detection d) {
         this.copyVersion = copyVersion;
+        this.source = source;
         this.ruleId = d.ruleId();
         this.detector = d.detector();
         this.matchedText = d.matchedText();
@@ -80,6 +87,10 @@ public class ComplianceFinding extends BaseEntity {
 
     public Long getRuleId() {
         return ruleId;
+    }
+
+    public FindingSource getSource() {
+        return source;
     }
 
     public Detector getDetector() {

@@ -14,20 +14,25 @@ import com.example.copycompliance.common.exception.ValidationException;
 import com.example.copycompliance.compliance.engine.Detection;
 import com.example.copycompliance.compliance.entity.ComplianceFinding;
 import com.example.copycompliance.compliance.entity.ComplianceRule;
+import com.example.copycompliance.compliance.entity.FindingSource;
 import com.example.copycompliance.compliance.repository.ComplianceFindingRepository;
 import com.example.copycompliance.compliance.repository.ComplianceRuleRepository;
 import com.example.copycompliance.compliance.service.ComplianceChecker;
+import com.example.copycompliance.compliance.service.ImageChecker;
 import com.example.copycompliance.copy.dto.CopyContentRequest;
 import com.example.copycompliance.copy.dto.CopyDetailResponse;
 import com.example.copycompliance.copy.dto.GenerateCopyRequest;
 import com.example.copycompliance.copy.dto.GeneratedCopy;
 import com.example.copycompliance.copy.dto.ImportCopyRequest;
 import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.copy.entity.CopyImage;
 import com.example.copycompliance.copy.entity.CopySource;
 import com.example.copycompliance.copy.entity.CopyStatus;
 import com.example.copycompliance.copy.entity.CopyVersion;
+import com.example.copycompliance.copy.repository.CopyImageRepository;
 import com.example.copycompliance.copy.repository.CopyRepository;
 import com.example.copycompliance.copy.repository.CopyVersionRepository;
+import com.example.copycompliance.llm.LlmImage;
 import com.example.copycompliance.product.entity.Product;
 import com.example.copycompliance.product.repository.ProductRepository;
 import com.example.copycompliance.template.entity.CopyTemplate;
@@ -45,6 +50,7 @@ public class CopyService {
 
     private final CopyRepository copyRepository;
     private final CopyVersionRepository versionRepository;
+    private final CopyImageRepository imageRepository;
     private final ComplianceFindingRepository findingRepository;
     private final ComplianceRuleRepository ruleRepository;
     private final ProductRepository productRepository;
@@ -53,16 +59,19 @@ public class CopyService {
     private final CopyGenerator copyGenerator;
     private final ImagePromptGenerator imagePromptGenerator;
     private final ComplianceChecker complianceChecker;
+    private final ImageChecker imageChecker;
     private final CopyQueryService queryService;
     private final TransactionTemplate tx;
 
     public CopyService(CopyRepository copyRepository, CopyVersionRepository versionRepository,
-            ComplianceFindingRepository findingRepository, ComplianceRuleRepository ruleRepository,
-            ProductRepository productRepository, CopyTemplateRepository templateRepository,
-            UserRepository userRepository, CopyGenerator copyGenerator, ImagePromptGenerator imagePromptGenerator,
-            ComplianceChecker complianceChecker, CopyQueryService queryService, TransactionTemplate tx) {
+            CopyImageRepository imageRepository, ComplianceFindingRepository findingRepository,
+            ComplianceRuleRepository ruleRepository, ProductRepository productRepository,
+            CopyTemplateRepository templateRepository, UserRepository userRepository, CopyGenerator copyGenerator,
+            ImagePromptGenerator imagePromptGenerator, ComplianceChecker complianceChecker, ImageChecker imageChecker,
+            CopyQueryService queryService, TransactionTemplate tx) {
         this.copyRepository = copyRepository;
         this.versionRepository = versionRepository;
+        this.imageRepository = imageRepository;
         this.findingRepository = findingRepository;
         this.ruleRepository = ruleRepository;
         this.productRepository = productRepository;
@@ -71,6 +80,7 @@ public class CopyService {
         this.copyGenerator = copyGenerator;
         this.imagePromptGenerator = imagePromptGenerator;
         this.complianceChecker = complianceChecker;
+        this.imageChecker = imageChecker;
         this.queryService = queryService;
         this.tx = tx;
     }
@@ -107,13 +117,50 @@ public class CopyService {
         return check(copyId, user);
     }
 
-    /** 新增版本（不覆寫舊版本），狀態回到 DRAFT，再自動檢核 */
+    /** 新增版本（不覆寫舊版本），狀態回到 DRAFT，再自動檢核。上一版有附圖時沿用同一張圖 */
     public CopyDetailResponse addVersion(Long copyId, CopyContentRequest r, CurrentUser user) {
         tx.executeWithoutResult(status -> {
             Copy copy = findEditable(copyId, user);
+            Long imageId = currentVersion(copy).getImageId();
             int versionNo = copy.startNewVersion();
             versionRepository.save(new CopyVersion(copy, versionNo, r.title().trim(),
-                    r.bullets().stream().map(String::trim).toList(), r.description().trim(), null, null));
+                    r.bullets().stream().map(String::trim).toList(), r.description().trim(), null, null, imageId));
+        });
+        return check(copyId, user);
+    }
+
+    /**
+     * 上傳商品圖：文字不變、換上新圖片，建立新版本再自動檢核（SPEC 7.2）。
+     * 只收 JPEG、PNG、WebP，格式由檔案內容判斷。
+     */
+    public CopyDetailResponse uploadImage(Long copyId, byte[] data, CurrentUser user) {
+        String contentType = ImageFiles.detectContentType(data);
+        if (contentType == null) {
+            throw new ValidationException("file", "只接受 JPEG、PNG、WebP 圖片");
+        }
+        if (data.length > ImageFiles.MAX_BYTES) {
+            throw new ValidationException("file", "圖片不可超過 5 MB");
+        }
+        tx.executeWithoutResult(status -> {
+            Copy copy = findEditable(copyId, user);
+            CopyVersion current = currentVersion(copy);
+            int versionNo = copy.startNewVersion(); // 狀態不能新增版本時（例如送審中）會丟 409，圖片也不會存
+            CopyImage image = imageRepository.save(new CopyImage(copy, contentType, data));
+            versionRepository.save(sameText(copy, current, versionNo, image.getId()));
+        });
+        return check(copyId, user);
+    }
+
+    /** 移除商品圖：建立沒有圖片的新版本再自動檢核。目前版本沒有圖片時 409 */
+    public CopyDetailResponse removeImage(Long copyId, CurrentUser user) {
+        tx.executeWithoutResult(status -> {
+            Copy copy = findEditable(copyId, user);
+            CopyVersion current = currentVersion(copy);
+            if (!current.hasImage()) {
+                throw new InvalidStateException("目前版本沒有圖片");
+            }
+            int versionNo = copy.startNewVersion();
+            versionRepository.save(sameText(copy, current, versionNo, null));
         });
         return check(copyId, user);
     }
@@ -127,13 +174,21 @@ public class CopyService {
             CopyVersion version = currentVersion(copy);
             Category category = copy.getProduct().getCategory();
             List<ComplianceRule> rules = ruleRepository.findByCategoryIdAndEnabledTrue(category.getId());
+            LlmImage image = null;
+            if (version.hasImage()) {
+                CopyImage copyImage = imageRepository.findById(version.getImageId()).orElseThrow();
+                image = new LlmImage(copyImage.getContent(), copyImage.getContentType());
+            }
             return new CheckInput(version.getId(), version.getVersionNo(), version.fullText(), category.getName(),
-                    category.getLegalSummary(), rules);
+                    category.getLegalSummary(), rules, image, category.getImageCheckGuide());
         });
 
         // 2. 交易外：規則比對＋語意判斷（LLM）
         List<Detection> detections = complianceChecker.check(input.fullText(), input.categoryName(),
                 input.legalSummary(), input.rules());
+
+        // 2b. 交易外：有附圖時，讀出圖上文字並用同一套規則檢核，再找違規畫面元素（SPEC 5.1 第 8 步）
+        ImageCheck imageCheck = input.image() == null ? null : checkImage(input);
 
         // 3. 交易內：存結果、改狀態
         tx.executeWithoutResult(status -> {
@@ -141,14 +196,36 @@ public class CopyService {
             if (copy.getCurrentVersion() != input.versionNo()) {
                 throw new InvalidStateException("檢核期間文案已新增版本，請重新檢核");
             }
-            CopyVersion version = versionRepository.getReferenceById(input.versionId());
+            CopyVersion version = versionRepository.findById(input.versionId()).orElseThrow();
             findingRepository.deleteByCopyVersionId(input.versionId());
-            for (Detection detection : detections) {
-                findingRepository.save(new ComplianceFinding(version, detection));
+            saveFindings(version, FindingSource.TEXT, detections);
+            if (imageCheck == null) {
+                version.attachImageText(null);
+            } else {
+                version.attachImageText(imageCheck.text());
+                saveFindings(version, FindingSource.IMAGE_TEXT, imageCheck.textDetections());
+                saveFindings(version, FindingSource.IMAGE_ELEMENT, imageCheck.elements());
             }
             copy.markChecked();
         });
         return queryService.detail(copyId, user);
+    }
+
+    /** 檢核商品圖：LLM 讀出圖上文字＋畫面元素，圖上文字再跑一次規則比對＋語意判斷 */
+    private ImageCheck checkImage(CheckInput input) {
+        ImageChecker.Result result = imageChecker.check(input.image(), input.categoryName(), input.imageCheckGuide());
+        List<Detection> textDetections = List.of();
+        if (!result.text().isEmpty()) {
+            textDetections = complianceChecker.check(result.text(), input.categoryName(), input.legalSummary(),
+                    input.rules());
+        }
+        return new ImageCheck(result.text(), textDetections, result.elements());
+    }
+
+    private void saveFindings(CopyVersion version, FindingSource source, List<Detection> detections) {
+        for (Detection detection : detections) {
+            findingRepository.save(new ComplianceFinding(version, source, detection));
+        }
     }
 
     /**
@@ -187,16 +264,26 @@ public class CopyService {
     private record ImagePromptInput(Long versionId, int versionNo, ImagePromptGenerator.Prompt prompt) {
     }
 
-    /** 檢核需要的資料（在交易內讀好，交易外使用） */
+    /** 檢核需要的資料（在交易內讀好，交易外使用）。image 在版本沒有附圖時為 null */
     private record CheckInput(Long versionId, int versionNo, String fullText, String categoryName,
-            String legalSummary, List<ComplianceRule> rules) {
+            String legalSummary, List<ComplianceRule> rules, LlmImage image, String imageCheckGuide) {
+    }
+
+    /** 商品圖的檢核結果：圖上文字、圖上文字命中的詞句、違規畫面元素 */
+    private record ImageCheck(String text, List<Detection> textDetections, List<Detection> elements) {
     }
 
     private Long createCopy(Long productId, CopySource source, String title, List<String> bullets,
             String description, Long templateId, String llmModel, Long userId) {
         Copy copy = copyRepository.save(new Copy(findProduct(productId), source, userRepository.getReferenceById(userId)));
-        versionRepository.save(new CopyVersion(copy, 1, title, bullets, description, templateId, llmModel));
+        versionRepository.save(new CopyVersion(copy, 1, title, bullets, description, templateId, llmModel, null));
         return copy.getId();
+    }
+
+    /** 文字和 from 一樣、圖片換成 imageId 的新版本（上傳、移除圖片用） */
+    private CopyVersion sameText(Copy copy, CopyVersion from, int versionNo, Long imageId) {
+        return new CopyVersion(copy, versionNo, from.getTitle(), from.getBullets(), from.getDescription(), null, null,
+                imageId);
     }
 
     private Product findProduct(Long productId) {

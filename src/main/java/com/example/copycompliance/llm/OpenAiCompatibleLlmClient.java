@@ -35,15 +35,35 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
 
     @Override
     public String chat(String systemPrompt, String userPrompt, LlmOptions options) {
+        return send(properties.model(), systemPrompt, userPrompt, options);
+    }
+
+    /**
+     * user 訊息的 content 改成陣列：一段文字＋一張圖片（data URL）。
+     * 這是 OpenAI 相容 API 傳圖片的格式，Groq 等服務都支援。
+     */
+    @Override
+    public String chatWithImage(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options) {
+        if (properties.visionModel() == null || properties.visionModel().isBlank()) {
+            throw new LlmBadResponseException("尚未設定 LLM_VISION_MODEL，無法檢核圖片");
+        }
+        List<Map<String, Object>> content = List.of(
+                Map.of("type", "text", "text", userPrompt),
+                Map.of("type", "image_url", "image_url", Map.of("url", image.toDataUrl())));
+        return send(properties.visionModel(), systemPrompt, content, options);
+    }
+
+    /** userContent 是文字（String）或「文字＋圖片」的陣列 */
+    private String send(String model, String systemPrompt, Object userContent, LlmOptions options) {
         if (properties.baseUrl() == null || properties.baseUrl().isBlank()) {
             throw new LlmBadResponseException("尚未設定 LLM_BASE_URL，無法呼叫 AI 服務");
         }
         Map<String, Object> body = Map.of(
-                "model", properties.model(),
+                "model", model,
                 "temperature", options.temperature(),
                 "messages", List.of(
                         Map.of("role", "system", "content", systemPrompt),
-                        Map.of("role", "user", "content", userPrompt)));
+                        Map.of("role", "user", "content", userContent)));
         try {
             ChatResponse response = restClient.post()
                     .uri("/chat/completions")

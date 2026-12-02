@@ -4,8 +4,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -205,5 +210,107 @@ class CopyApiTest {
                         """.formatted(productId)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.bullets").value("賣點必須剛好三點"));
+    }
+
+    /** 假的 PNG：只要開頭是 PNG 的 8 個位元組，後端就認得是 PNG（內容不重要，LLM 是 mock） */
+    private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+
+    private static MockMultipartFile png() {
+        return new MockMultipartFile("file", "tea.png", "image/png", PNG);
+    }
+
+    @Test
+    @DisplayName("上傳商品圖：建立新版本並檢核圖上文字與畫面元素，圖片有 HIGH 也不能送審")
+    void uploadImage() throws Exception {
+        when(llmClient.chatWithImage(contains("圖片審查員"), anyString(), any(), any())).thenReturn("""
+                {"text": "三高族群首選\\n冷泡烏龍",
+                 "elements": [{"element": "穿白袍的醫師拿著商品", "riskLevel": "HIGH", "legalBasis": "食安法第 28 條第 2 項",
+                               "reason": "醫療意象", "suggestion": "換成一般人飲用的情境"}]}""");
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.buyer()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("CHECKED"))
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(2))
+                .andExpect(jsonPath("$.currentVersion.title").value("冷泡烏龍"))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(true))
+                .andExpect(jsonPath("$.currentVersion.imageText").value("三高族群首選\n冷泡烏龍"))
+                .andExpect(jsonPath("$.check.summary.high").value(2))
+                .andExpect(jsonPath("$.check.submittable").value(false))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_TEXT')].matchedText")
+                        .value(Matchers.contains("三高族群")))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_TEXT')].start").value(Matchers.contains(0)))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_ELEMENT')].matchedText")
+                        .value(Matchers.contains("穿白袍的醫師拿著商品")));
+
+        // 圖片本體：原封不動傳回來，Content-Type 是後端判斷的格式
+        mockMvc.perform(get("/api/v1/copies/" + copyId + "/versions/2/image").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(PNG));
+        mockMvc.perform(get("/api/v1/copies/" + copyId + "/versions/1/image").with(TestUsers.buyer()))
+                .andExpect(status().isNotFound());
+
+        // 送審被擋
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/submit").with(TestUsers.buyer()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("HIGH_RISK_EXISTS"));
+    }
+
+    @Test
+    @DisplayName("改文字時沿用上一版的圖片；移除圖片後圖片的檢核結果消失，可以送審")
+    void keepAndRemoveImage() throws Exception {
+        when(llmClient.chatWithImage(contains("圖片審查員"), anyString(), any(), any())).thenReturn("""
+                {"text": "", "elements": [{"element": "體重計", "riskLevel": "HIGH", "legalBasis": "準則第 4 條", "reason": "暗示減重"}]}""");
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.buyer()))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/copies/" + copyId + "/versions").with(TestUsers.buyer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"title": "冷泡烏龍 新版", "bullets": ["清香回甘", "冷熱皆宜", "方便攜帶"], "description": "清爽順口"}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(3))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(true))
+                .andExpect(jsonPath("$.currentVersion.imageText").value(""))
+                .andExpect(jsonPath("$.check.findings[?(@.source == 'IMAGE_ELEMENT')].matchedText")
+                        .value(Matchers.contains("體重計")));
+
+        mockMvc.perform(delete("/api/v1/copies/" + copyId + "/image").with(TestUsers.buyer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(4))
+                .andExpect(jsonPath("$.currentVersion.title").value("冷泡烏龍 新版"))
+                .andExpect(jsonPath("$.currentVersion.hasImage").value(false))
+                .andExpect(jsonPath("$.currentVersion.imageText").doesNotExist())
+                .andExpect(jsonPath("$.check.findings.length()").value(0))
+                .andExpect(jsonPath("$.check.submittable").value(true));
+
+        // 已經沒有圖片了，再移除一次是不合法的狀態
+        mockMvc.perform(delete("/api/v1/copies/" + copyId + "/image").with(TestUsers.buyer()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    @Test
+    @DisplayName("上傳圖片：不是圖片（只改了副檔名）回 400，不建立新版本")
+    void uploadNotImage() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        MockMultipartFile fake = new MockMultipartFile("file", "fake.png", "image/png", "<svg></svg>".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(fake).with(TestUsers.buyer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.details.file").exists());
+        mockMvc.perform(get("/api/v1/copies/" + copyId).with(TestUsers.buyer()))
+                .andExpect(jsonPath("$.currentVersion.versionNo").value(1));
+    }
+
+    @Test
+    @DisplayName("上傳圖片：審核主管不能操作")
+    void uploadImageForbiddenForReviewer() throws Exception {
+        int copyId = CopyTestHelper.importCopy(mockMvc, TestUsers.buyer(), productId, "冷泡烏龍", "清爽順口");
+        mockMvc.perform(multipart("/api/v1/copies/" + copyId + "/image").file(png()).with(TestUsers.reviewer()))
+                .andExpect(status().isForbidden());
     }
 }
