@@ -31,8 +31,16 @@ public class LlmJsonCaller {
     }
 
     public <T> T call(String systemPrompt, String userPrompt, LlmOptions options, Class<T> type, Predicate<T> isValid) {
+        return call(systemPrompt, userPrompt, null, options, type, isValid);
+    }
+
+    /** 同上，但附一張圖片給模型看；image 為 null 時就是一般的文字呼叫 */
+    public <T> T call(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options, Class<T> type,
+            Predicate<T> isValid) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            String reply = llmClient.chat(systemPrompt, userPrompt, options);
+            String reply = image == null
+                    ? llmClient.chat(systemPrompt, userPrompt, options)
+                    : llmClient.chatWithImage(systemPrompt, userPrompt, image, options);
             try {
                 T result = jsonMapper.readValue(extractJson(reply), type);
                 if (result != null && isValid.test(result)) {

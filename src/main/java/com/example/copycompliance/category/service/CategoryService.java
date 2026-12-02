@@ -46,7 +46,7 @@ public class CategoryService {
             throw new ValidationException("code", "代碼已存在");
         }
         Category category = new Category(request.code(), request.name().trim(), request.legalSummary(),
-                request.brandGuide(), request.imageStyleGuide(), request.enabled());
+                request.brandGuide(), request.imageStyleGuide(), request.imageCheckGuide(), request.enabled());
         return CategoryResponse.from(categoryRepository.save(category));
     }
 
@@ -60,7 +60,7 @@ public class CategoryService {
                     throw new ValidationException("code", "代碼已存在");
                 });
         category.update(request.code(), request.name().trim(), request.legalSummary(), request.brandGuide(),
-                request.imageStyleGuide(), request.enabled());
+                request.imageStyleGuide(), request.imageCheckGuide(), request.enabled());
         return CategoryResponse.from(category);
     }
 }

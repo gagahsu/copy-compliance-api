@@ -14,6 +14,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -47,6 +50,15 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException.class })
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex) {
         return badRequest("請求格式錯誤", Map.of());
+    }
+
+    /** multipart 少了 file 欄位，或內容不是 multipart */
+    @ExceptionHandler({ MissingServletRequestPartException.class, MultipartException.class })
+    public ResponseEntity<ErrorResponse> handleMultipart(Exception ex) {
+        if (ex instanceof MaxUploadSizeExceededException) {
+            return badRequest("檔案太大，圖片不可超過 5 MB", Map.of("file", "圖片不可超過 5 MB"));
+        }
+        return badRequest("請選擇要上傳的檔案", Map.of("file", "請選擇要上傳的檔案"));
     }
 
     /** 網址不存在 */

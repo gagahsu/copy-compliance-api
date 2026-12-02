@@ -13,6 +13,7 @@ public record CategoryResponse(
         String legalSummary,
         String brandGuide,
         String imageStyleGuide,
+        String imageCheckGuide,
         boolean enabled) {
 
     /** 把 Entity 轉成 DTO */
@@ -24,6 +25,7 @@ public record CategoryResponse(
                 category.getLegalSummary(),
                 category.getBrandGuide(),
                 category.getImageStyleGuide(),
+                category.getImageCheckGuide(),
                 category.isEnabled());
     }
 }

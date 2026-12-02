@@ -23,13 +23,16 @@ import com.example.copycompliance.copy.dto.CheckResult;
 import com.example.copycompliance.copy.dto.CopyDetailResponse;
 import com.example.copycompliance.copy.dto.CopySummaryResponse;
 import com.example.copycompliance.copy.dto.FindingResponse;
+import com.example.copycompliance.copy.dto.ImageFile;
 import com.example.copycompliance.copy.dto.ReviewLogResponse;
 import com.example.copycompliance.copy.dto.RiskSummary;
 import com.example.copycompliance.copy.dto.VersionContent;
 import com.example.copycompliance.copy.dto.VersionSummaryResponse;
 import com.example.copycompliance.copy.entity.Copy;
+import com.example.copycompliance.copy.entity.CopyImage;
 import com.example.copycompliance.copy.entity.CopyStatus;
 import com.example.copycompliance.copy.entity.CopyVersion;
+import com.example.copycompliance.copy.repository.CopyImageRepository;
 import com.example.copycompliance.copy.repository.CopyRepository;
 import com.example.copycompliance.copy.repository.CopyVersionRepository;
 import com.example.copycompliance.review.repository.ReviewLogRepository;
@@ -42,13 +45,16 @@ public class CopyQueryService {
 
     private final CopyRepository copyRepository;
     private final CopyVersionRepository versionRepository;
+    private final CopyImageRepository imageRepository;
     private final ComplianceFindingRepository findingRepository;
     private final ReviewLogRepository reviewLogRepository;
 
     public CopyQueryService(CopyRepository copyRepository, CopyVersionRepository versionRepository,
-            ComplianceFindingRepository findingRepository, ReviewLogRepository reviewLogRepository) {
+            CopyImageRepository imageRepository, ComplianceFindingRepository findingRepository,
+            ReviewLogRepository reviewLogRepository) {
         this.copyRepository = copyRepository;
         this.versionRepository = versionRepository;
+        this.imageRepository = imageRepository;
         this.findingRepository = findingRepository;
         this.reviewLogRepository = reviewLogRepository;
     }
@@ -110,6 +116,18 @@ public class CopyQueryService {
                 .map(v -> new VersionSummaryResponse(VersionContent.from(v),
                         summaries.getOrDefault(v.getId(), RiskSummary.EMPTY)))
                 .toList();
+    }
+
+    /** 某個版本附的商品圖；可見範圍和文案詳情相同 */
+    public ImageFile image(Long copyId, int versionNo, CurrentUser user) {
+        findViewable(copyId, user);
+        CopyVersion version = versionRepository.findByCopyIdAndVersionNo(copyId, versionNo)
+                .orElseThrow(() -> new NotFoundException("找不到文案版本"));
+        if (!version.hasImage()) {
+            throw new NotFoundException("這個版本沒有圖片");
+        }
+        CopyImage image = imageRepository.findById(version.getImageId()).orElseThrow();
+        return new ImageFile(image.getContentType(), image.getContent());
     }
 
     private Copy findViewable(Long copyId, CurrentUser user) {

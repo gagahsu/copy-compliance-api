@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | 品類 | 食品（系統架構為品類通用） | 化粧品、醫療器材等 |
 | 產出 | 文字文案（標題、三點賣點、描述） | 商品圖卡、短影音 |
-| 文案來源 | 系統生成、匯入廠商文案 | 圖片 OCR |
+| 文案來源 | 系統生成、匯入廠商文案；可附一張商品圖一起檢核 | 多張圖片、影片 |
 | 法規 | 食安法第 28 條及其認定準則 | 公平交易法、消保法 |
 | 流程 | 生成、檢核、改寫、審核、匯出 | 直接上架電商平台 |
 
@@ -59,6 +59,7 @@ MySQL 8
 | legal_summary | TEXT | 給 LLM 語意判斷用的法規摘要 |
 | brand_guide | TEXT | 品牌語氣規範（語氣、字數、禁用詞） |
 | image_style_guide | TEXT NULL | 圖片風格規範（背景、光線、構圖、文字排版、禁止元素），產生圖文 prompt 用 |
+| image_check_guide | TEXT NULL | 圖片檢核規範：禁止出現的畫面元素，每行一項，寫明風險等級、條文依據與理由，給 LLM 檢核商品圖用。NULL 時只檢核圖上文字 |
 | enabled | BOOLEAN | |
 
 ### users 使用者
@@ -121,8 +122,22 @@ MySQL 8
 | template_id | BIGINT FK NULL | 匯入的文案為 NULL |
 | llm_model | VARCHAR(100) NULL | 生成時使用的模型 |
 | image_prompt | TEXT NULL | 依核准定稿產生的圖文 prompt。文案內容不可修改，此欄是附加資料，可重新產生 |
+| image_id | BIGINT FK copy_images NULL | 這個版本附的商品圖；沒有圖片為 NULL。新增版本時沿用上一版的圖片 |
+| image_text | TEXT NULL | 檢核時由 LLM 從圖片讀出的文字（每行一段），圖上文字的檢核結果位置指向這份文字。重新檢核會覆蓋 |
 
 > 檢核時，標題、賣點、描述會組成一份「檢核全文」，組合規則固定為：`title` + `\n` + 各 bullet 以 `\n` 串接 + `\n` + `description`。`start_pos` / `end_pos` 指向這份全文。前端必須用同樣規則組字串。
+
+### copy_images 商品圖
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| id | BIGINT PK | |
+| copy_id | BIGINT FK | 上傳到哪份文案 |
+| content_type | VARCHAR(30) | `image/jpeg` / `image/png` / `image/webp`（由檔案內容判斷，不相信上傳時宣稱的類型） |
+| size_bytes | INT | 檔案大小，上限 5 MB |
+| content | LONGBLOB | 圖片本體 |
+
+> 圖片獨立成一張表，版本只記 `image_id`：改文字產生新版本時不用複製圖片，查詢版本也不會順便讀出幾 MB 的圖片。
 
 ### compliance_rules 法規規則
 
@@ -148,9 +163,10 @@ MySQL 8
 | id | BIGINT PK | |
 | copy_version_id | BIGINT FK | |
 | rule_id | BIGINT FK NULL | 語意判斷層產生的結果可為 NULL |
+| source | VARCHAR(20) | `TEXT` 文案、`IMAGE_TEXT` 圖上文字、`IMAGE_ELEMENT` 圖片畫面元素 |
 | detector | VARCHAR(10) | `RULE` / `LLM` |
-| matched_text | VARCHAR(300) | |
-| start_pos / end_pos | INT | 檢核全文中的位置，`end_pos` 不含 |
+| matched_text | VARCHAR(300) | `IMAGE_ELEMENT` 時是畫面元素的描述，例如「穿白袍的醫師」 |
+| start_pos / end_pos | INT | `TEXT`：檢核全文中的位置；`IMAGE_TEXT`：`image_text` 中的位置；`IMAGE_ELEMENT`：沒有位置，固定為 0。`end_pos` 不含 |
 | risk_level | VARCHAR(10) | `HIGH` / `MEDIUM` / `HINT` |
 | legal_basis | VARCHAR(100) | |
 | reason | VARCHAR(300) | |
@@ -181,6 +197,11 @@ MySQL 8
 >
 > 環境變數 `SEMANTIC_CHECK_ENABLED=false` 時略過語意判斷層，只用規則比對層（沒有 LLM 時仍可開發與 Demo）。
 7. **位置換算**：用對照表把位置換回原文，寫入 `compliance_findings`。
+8. **圖片檢核**（版本有附圖時）：呼叫看得懂圖片的 LLM（見 5.3），一次取得兩樣東西：
+   - **圖上文字**：存進 `image_text`，再對它跑一次第 2～7 步（規則比對＋語意判斷），結果的 `source` 為 `IMAGE_TEXT`。
+   - **違規畫面元素**：依品類 `image_check_guide` 判斷，結果的 `source` 為 `IMAGE_ELEMENT`、`detector` 為 `LLM`。
+
+> 圖片檢核一定要呼叫 LLM，不受 `SEMANTIC_CHECK_ENABLED` 影響（關掉時只略過圖上文字的語意判斷）。沒有設定 `LLM_VISION_MODEL` 時，有附圖的版本檢核會回傳 `502 LLM_BAD_RESPONSE`；移除圖片即可繼續。
 
 ### 5.2 風險等級與送審
 
@@ -190,6 +211,8 @@ MySQL 8
 | `MEDIUM` | 準則第 4 條（不實、誇張、易生誤解） | 可送審，審核頁會顯示 |
 | `HINT` | 需佐證的用語（最、第一、100%） | 可送審 |
 
+送審條件看的是最新版本**所有**檢核結果，圖片的結果（`IMAGE_TEXT`、`IMAGE_ELEMENT`）也一樣：有任一筆 `HIGH` 就不能送審。
+
 ### 5.3 LLM 呼叫約定
 
 `LlmClient` 介面：
@@ -197,10 +220,12 @@ MySQL 8
 ```java
 public interface LlmClient {
     String chat(String systemPrompt, String userPrompt, LlmOptions options);
+    String chatWithImage(String systemPrompt, String userPrompt, LlmImage image, LlmOptions options);
 }
 ```
 
 - 實作以 OpenAI 相容的 `/chat/completions` 呼叫，`base-url`、`api-key`、`model` 從環境變數讀取。
+- `chatWithImage` 改用 `vision-model`（環境變數 `LLM_VISION_MODEL`，Groq 為 `qwen/qwen3.8-27b`），圖片以 base64 data URL 放在 user 訊息的 `image_url`。
 - 生成文案：`temperature` 0.2 以下；檢核：`temperature` 0。
 - 一律要求只輸出 JSON，後端以 DTO 解析並驗證；失敗重試 1 次，仍失敗回傳 `502 LLM_BAD_RESPONSE`。
 - LLM 服務回 429（速率限制）或 402（額度不足）時回傳 `503 LLM_RATE_LIMITED`。
@@ -238,6 +263,19 @@ Render ONLY the following Traditional Chinese text in the image, exactly as writ
 - Labels: 「<bullet1>」 「<bullet2>」 「<bullet3>」
 ```
 
+圖片檢核的輸出格式（`text` 是圖上所有文字，依閱讀順序每行一段，沒有文字時為空字串；`elements` 只列出符合 `image_check_guide` 的畫面元素）：
+
+```json
+{
+  "text": "string",
+  "elements": [
+    { "element": "string", "riskLevel": "HIGH|MEDIUM|HINT", "legalBasis": "string", "reason": "string", "suggestion": "string" }
+  ]
+}
+```
+
+`element` 用中文描述看到的東西（例如「穿白袍的醫師拿著商品」），欄位不完整或等級不合法的元素直接丟棄。
+
 ## 6. 文案狀態機
 
 ```
@@ -250,6 +288,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | --- | --- | --- | --- |
 | 檢核 | DRAFT | CHECKED | |
 | 新增版本 | DRAFT、CHECKED、REJECTED | DRAFT（並自動檢核 → CHECKED） | |
+| 上傳或移除圖片 | DRAFT、CHECKED、REJECTED | 同「新增版本」：文字不變、換掉圖片 | |
 | 送審 | CHECKED | SUBMITTED | 最新版本無 HIGH |
 | 核准 | SUBMITTED | APPROVED | 角色 REVIEWER / ADMIN |
 | 退回 | SUBMITTED | REJECTED | 必填 comment |
@@ -298,6 +337,9 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 | POST | /copies/import | 匯入現成文案 | BUYER |
 | POST | /copies/{id}/check | 檢核最新版本 | BUYER |
 | POST | /copies/{id}/versions | 新增版本並自動檢核 | BUYER |
+| POST | /copies/{id}/image | 上傳商品圖（multipart，欄位 `file`）：以目前文字＋新圖片建立新版本並自動檢核，回 201 與文案詳情。只收 JPEG、PNG、WebP，5 MB 以內，否則 400 VALIDATION_ERROR | BUYER |
+| DELETE | /copies/{id}/image | 移除商品圖：以目前文字建立沒有圖片的新版本並自動檢核；目前版本沒有圖片時 409 INVALID_STATE | BUYER |
+| GET | /copies/{id}/versions/{versionNo}/image | 取得該版本的圖片（回傳圖片本體與 Content-Type）；沒有圖片 404 | 全部 |
 | POST | /copies/{id}/image-prompt | 依核准定稿產生圖文 prompt，存在該版本上；僅 APPROVED，否則 409 INVALID_STATE；不改變狀態 | BUYER |
 | POST | /copies/{id}/submit | 送審 | BUYER |
 | POST | /copies/{id}/review | 核准或退回 | REVIEWER |
@@ -349,7 +391,9 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
     "bullets": ["…", "…", "…"],
     "description": "…",
     "fullText": "…",
-    "imagePrompt": null
+    "imagePrompt": null,
+    "hasImage": true,
+    "imageText": "三高族群首選\n冷泡烏龍"
   },
   "check": {
     "summary": { "high": 1, "medium": 1, "hint": 0 },
@@ -361,6 +405,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
         "start": 18,
         "end": 22,
         "riskLevel": "HIGH",
+        "source": "TEXT",
         "detector": "RULE",
         "legalBasis": "準則第 5 條第 1 款",
         "reason": "涉及改善疾病症狀，屬醫療效能",
@@ -373,6 +418,8 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 ```
 
 `fullText` 由後端提供，前端標色直接使用，避免兩邊組字串不一致。
+
+`hasImage` 表示這個版本有沒有附圖，圖片本體用 `GET /copies/{id}/versions/{versionNo}/image` 另外取得。`imageText` 是檢核時讀出的圖上文字（沒有圖片或還沒檢核為 `null`）；`source` 為 `IMAGE_TEXT` 的結果，`start`/`end` 指向 `imageText`，`IMAGE_ELEMENT` 的結果沒有位置（`start`、`end` 為 0）。圖片的結果沒辦法直接改字，前端請使用者換一張圖。
 
 `check` 在狀態為 `DRAFT` 時為 `null`，代表最新版本尚未完成檢核（例如 LLM 失敗），前端顯示「重新檢核」。
 
@@ -399,7 +446,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 ```json
 [
   {
-    "version": { "versionNo": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…", "fullText": "…", "imagePrompt": null, "createdAt": "…" },
+    "version": { "versionNo": 1, "title": "…", "bullets": ["…", "…", "…"], "description": "…", "fullText": "…", "imagePrompt": null, "hasImage": false, "imageText": null, "createdAt": "…" },
     "summary": { "high": 1, "medium": 0, "hint": 0 }
   }
 ]
@@ -412,7 +459,7 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 首次啟動（`spring.sql.init` 或 `CommandLineRunner`）載入：
 
 - 使用者：buyer、reviewer、admin 各一（密碼寫在 `.env.example` 註解）
-- 品類：`FOOD`，含法規摘要與品牌規範
+- 品類：`FOOD`，含法規摘要、品牌規範、圖片風格規範與圖片檢核規範
 - 規則：依認定準則第 4、5 條與衛福部 Q&A 例句整理的第一批規則，另含附件一、二的 `ALLOW` 白名單
 - 模板：一份通用電商通路模板
 
@@ -424,6 +471,8 @@ DRAFT ──檢核──► CHECKED ──送審──► SUBMITTED ──核准
 - 每筆 finding 都要有 `legal_basis` 與 `reason`。
 - 祕密資訊只從環境變數讀取。
 - 免費 LLM 可能以輸入資料訓練，業主提供的範例須先去識別化。
+- 商品圖會送給 LLM：只上傳商品圖，不要上傳含有人臉、姓名、電話等個資的圖片。
+- 上傳的圖片以檔案開頭的位元組判斷格式，副檔名或 Content-Type 不符的一律拒絕。
 
 ## 10. 驗收
 
