@@ -178,6 +178,9 @@ git push -u origin feature/products""")),
 # ───────────────────────── 第 9 章 規則庫與檢核引擎 ─────────────────────────
 S9 = Snap(API, "feat: 法規規則庫與檢核引擎")
 C9 = f"{J}/compliance"
+# V7 已經套用過，不能改檔（Flyway checksum 會不符）；教材顯示前端改版後的說法
+_V7_HEAD = [l.replace("其他寫法前端提供「複製建議」。", "其他寫法前端提供「修改這裡」，並把「」裡的例句做成可點選的替換按鈕。")
+            for l in S9.text(f"{M}/V7__seed_food_rules.sql").splitlines()[:9]]
 CH9_GOAL = """<p class="lead">系統的核心：用資料庫裡的規則比對文案，找出違規詞句，並回報它在「使用者看到的原文」中的正確位置。</p>
 <div class="flow">
   <div class="node"><b>正規化</b><span>全形轉半形、合併空白</span></div><div class="arrow">→</div>
@@ -190,7 +193,7 @@ CH9_GOAL = """<p class="lead">系統的核心：用資料庫裡的規則比對�
 CH9 = [
     ("table", "規則資料表與種子規則", S9.f(f"{M}/V6__create_compliance_rules.sql", "sql") + """
 <p>種子規則依認定準則第 4、5 條整理（節錄前幾條與白名單）：</p>
-""" + code("\n".join(S9.text(f"{M}/V7__seed_food_rules.sql").splitlines()[:9] + ["-- ……（完整內容見 repo）"] +
+""" + code("\n".join(_V7_HEAD +["-- ……（完整內容見 repo）"] +
                      [l for l in S9.text(f"{M}/V7__seed_food_rules.sql").splitlines() if "FD-ALW-001" in l]),
                      "sql", path=f"{M}/V7__seed_food_rules.sql（節錄）") + points(
         "規則是資料：新增規則不用改 Java 程式。",

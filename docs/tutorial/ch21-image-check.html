@@ -1248,10 +1248,10 @@ describe('CopyService（商品圖）', () =&gt; {
     expect(result?.type).toBe('image/png');
   });
 });</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.html（在圖片風格規範下面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">    &lt;mat-form-field appearance="outline"&gt;
-      &lt;mat-label&gt;圖片檢核規範（每行：畫面元素｜風險等級｜條文依據｜理由）&lt;/mat-label&gt;
+<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.html（在圖片風格規範下面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">    &lt;mat-form-field appearance="outline" subscriptSizing="dynamic"&gt;
+      &lt;mat-label&gt;圖片檢核規範&lt;/mat-label&gt;
       &lt;textarea matInput id="category-image-check" formControlName="imageCheckGuide" rows="4"&gt;&lt;/textarea&gt;
-      &lt;mat-hint&gt;例：藥丸、針筒、醫院場景｜HIGH｜食安法第 28 條第 2 項｜以醫療意象暗示醫療效能&lt;/mat-hint&gt;
+      &lt;mat-hint&gt;每行一條：畫面元素｜風險等級｜條文依據｜理由。例：藥丸、針筒、醫院場景｜HIGH｜食安法第 28 條第 2 項｜以醫療意象暗示醫療效能&lt;/mat-hint&gt;
     &lt;/mat-form-field&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// form 加一個控制項（放在 imageStyleGuide 下面）
     imageCheckGuide: [this.category?.imageCheckGuide ?? ''],
@@ -1343,15 +1343,13 @@ export class CopyImageComponent {
     this.upload.emit(file);
   }
 }</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;section class="copy-image"&gt;
+<figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;section class="copy-image" aria-labelledby="copy-image-title"&gt;
   &lt;div class="head"&gt;
-    &lt;h2&gt;商品圖&lt;/h2&gt;
+    &lt;h3 id="copy-image-title"&gt;商品圖&lt;/h3&gt;
     @if (editable()) {
       &lt;!-- 真正的檔案選擇框藏起來，用 Material 按鈕觸發，外觀才一致 --&gt;
       &lt;input #picker type="file" hidden [accept]="acceptTypes" (change)="onPick(picker)" /&gt;
-      &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()"&gt;
-        {{ version().hasImage ? '換一張圖' : '上傳商品圖' }}
-      &lt;/button&gt;
+      &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()"&gt;{{ version().hasImage ? '換一張圖' : '上傳商品圖' }}&lt;/button&gt;
       @if (version().hasImage) {
         &lt;button mat-button type="button" [disabled]="busy()" (click)="remove.emit()"&gt;移除圖片&lt;/button&gt;
       }
@@ -1361,9 +1359,12 @@ export class CopyImageComponent {
   @if (version().hasImage) {
     @if (imageUrl(); as url) {
       &lt;img class="preview" [src]="url" alt="商品圖" /&gt;
+    } @else {
+      &lt;!-- 圖片下載中：先保留位置，避免版面跳動 --&gt;
+      &lt;div class="cc-bone preview-skeleton" role="status" aria-label="圖片載入中"&gt;&lt;/div&gt;
     }
     @if (version().imageText !== null) {
-      &lt;h3&gt;圖上文字&lt;/h3&gt;
+      &lt;h4&gt;圖上文字&lt;/h4&gt;
       @if (version().imageText) {
         &lt;div class="image-text"&gt;
           &lt;cc-highlighted-text
@@ -1382,47 +1383,53 @@ export class CopyImageComponent {
   }
 &lt;/section&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.copy-image {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 12px 0;
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container-low);
+  padding: var(--cc-space-md) var(--cc-space-lg);
+  margin: var(--cc-space-lg) 0 0;
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--cc-space-sm);
   flex-wrap: wrap;
 }
 
-h2 {
+h3 {
   margin: 0 auto 0 0;
-  font-size: 18px;
 }
 
-h3 {
-  margin: 12px 0 4px;
-  font-size: 15px;
+h4 {
+  font: var(--mat-sys-title-small);
+  font-size: 1rem;
+  margin: var(--cc-space-md) 0 var(--cc-space-xs);
 }
 
 .preview {
   display: block;
   max-width: 100%;
   max-height: 360px;
-  margin-top: 12px;
-  border-radius: 4px;
+  margin-top: var(--cc-space-md);
+  border-radius: var(--mat-sys-corner-small);
   object-fit: contain;
 }
 
+/* 圖片下載中的佔位（.cc-bone 在 styles.scss） */
+.preview-skeleton {
+  height: 240px;
+  margin-top: var(--cc-space-md);
+}
+
 .image-text {
-  background: #fafafa;
-  border-radius: 4px;
-  padding: 8px 12px;
+  background: var(--mat-sys-surface-container-lowest);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: var(--cc-space-sm) var(--cc-space-md);
 }
 
 .tip {
-  color: #5f6368;
-  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+  margin: var(--cc-space-sm) 0 0;
 }</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/shared/copy-image/copy-image.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
@@ -1541,6 +1548,7 @@ describe('CopyImageComponent', () =&gt; {
 });</code></pre></figure>
 <div class="box note"><span class="label">重點</span><ul class="plain"><li>放在 <code>shared/</code>：文案編輯器與審核頁都會用到。</li><li>元件只負責顯示與選檔，真正上傳由父元件呼叫 API（它要用回傳的整份文案更新畫面）。</li><li><code>URL.createObjectURL</code> 產生的 <code>blob:</code> 網址用完要 <code>revokeObjectURL</code>，<code>effect</code> 的 <code>onCleanup</code> 會在版本改變或元件消失時執行。</li><li>圖上文字直接重用 <code>cc-highlighted-text</code>：位置指向 <code>imageText</code>，所以只傳 <code>IMAGE_TEXT</code> 的結果。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="frontend-image"> 我完成這個步驟了</label></section><section class="step" id="frontend-wire"><div class="step-head"><span class="step-no">步驟 10</span><h2>前端：接到編輯器、結果清單與審核頁</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 
 import { Finding, FindingSource } from '../../../core/api/models';
 import { RiskBadgeComponent } from '../../../shared/risk-badge/risk-badge.component';
@@ -1559,7 +1567,7 @@ const SOURCE_LABELS: Record&lt;FindingSource, string | null&gt; = {
  */
 @Component({
   selector: 'cc-finding-list',
-  imports: [MatButtonModule, RiskBadgeComponent],
+  imports: [MatButtonModule, MatIconModule, RiskBadgeComponent],
   templateUrl: './finding-list.component.html',
   styleUrl: './finding-list.component.scss',
 })
@@ -1602,11 +1610,26 @@ export class FindingListComponent {
   }
 }</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">@if (findings().length === 0) {
-  &lt;p class="empty"&gt;沒有發現風險詞句。&lt;/p&gt;
+  &lt;div class="empty" role="status"&gt;
+    &lt;cc-risk-badge level="PASS" /&gt;
+    &lt;p&gt;沒有發現風險詞句。&lt;/p&gt;
+  &lt;/div&gt;
 }
 &lt;ol class="list"&gt;
   @for (f of ordered(); track f.id) {
-    &lt;li [id]="'finding-' + f.id" class="item" [class.active]="f.id === activeFindingId()" (click)="selectFinding.emit(f.id)"&gt;
+    &lt;!-- 整張卡片可點（滑鼠）；鍵盤用 Tab 到卡片後按 Enter／空白鍵，同樣會定位到原文 --&gt;
+    &lt;li
+      [id]="'finding-' + f.id"
+      class="item"
+      [class.high]="f.riskLevel === 'HIGH'"
+      [class.medium]="f.riskLevel === 'MEDIUM'"
+      [class.hint]="f.riskLevel === 'HINT'"
+      [class.active]="f.id === activeFindingId()"
+      [attr.aria-current]="f.id === activeFindingId() ? 'true' : null"
+      tabindex="0"
+      (click)="selectFinding.emit(f.id)"
+      (keydown.enter)="$event.target === $event.currentTarget &amp;&amp; selectFinding.emit(f.id)"
+      (keydown.space)="$event.target === $event.currentTarget &amp;&amp; selectFinding.emit(f.id); $event.target === $event.currentTarget &amp;&amp; $event.preventDefault()"&gt;
       &lt;div class="head"&gt;
         &lt;cc-risk-badge [level]="f.riskLevel" /&gt;
         &lt;strong class="matched"&gt;「{{ f.matchedText }}」&lt;/strong&gt;
@@ -1620,24 +1643,35 @@ export class FindingListComponent {
         &lt;dd&gt;{{ f.legalBasis }}&lt;/dd&gt;
         &lt;dt&gt;理由&lt;/dt&gt;
         &lt;dd&gt;{{ f.reason }}&lt;/dd&gt;
-        @if (f.suggestion) {
-          &lt;dt&gt;改寫建議&lt;/dt&gt;
-          &lt;dd&gt;{{ f.suggestion }}&lt;/dd&gt;
-        }
       &lt;/dl&gt;
+      @if (f.suggestion) {
+        &lt;div class="suggestion"&gt;
+          &lt;span class="suggestion-label"&gt;
+            &lt;mat-icon aria-hidden="true"&gt;lightbulb&lt;/mat-icon&gt;改寫建議
+          &lt;/span&gt;
+          &lt;p&gt;{{ f.suggestion }}&lt;/p&gt;
+        &lt;/div&gt;
+      }
       @if (!readonly() &amp;&amp; isImage(f)) {
-        &lt;p class="image-tip"&gt;圖片無法直接改字，請換一張符合規範的圖片。&lt;/p&gt;
+        &lt;p class="image-tip"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;image&lt;/mat-icon&gt;
+          &lt;span&gt;圖片無法直接改字，請換一張符合規範的圖片。&lt;/span&gt;
+        &lt;/p&gt;
       } @else if (!readonly()) {
-        &lt;!-- 編輯中不提供「採用建議」：它會直接存新版本，蓋掉表單裡還沒儲存的修改 --&gt;
-        @if (!editing() &amp;&amp; canAdopt(f)) {
-          &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="adopt.emit(f); $event.stopPropagation()"&gt;
-            採用建議
-          &lt;/button&gt;
-        } @else {
-          &lt;button mat-button type="button" [disabled]="busy()" (click)="editAt.emit(f); $event.stopPropagation()"&gt;
-            修改這裡
-          &lt;/button&gt;
-        }
+        &lt;div class="actions"&gt;
+          &lt;!-- 編輯中不提供「採用建議」：它會直接存新版本，蓋掉表單裡還沒儲存的修改 --&gt;
+          @if (!editing() &amp;&amp; canAdopt(f)) {
+            &lt;button mat-flat-button type="button" [disabled]="busy()" (click)="adopt.emit(f); $event.stopPropagation()"&gt;
+              &lt;mat-icon aria-hidden="true"&gt;auto_fix_high&lt;/mat-icon&gt;
+              採用建議
+            &lt;/button&gt;
+          } @else {
+            &lt;button mat-stroked-button type="button" [disabled]="busy()" (click)="editAt.emit(f); $event.stopPropagation()"&gt;
+              &lt;mat-icon aria-hidden="true"&gt;edit&lt;/mat-icon&gt;
+              修改這裡
+            &lt;/button&gt;
+          }
+        &lt;/div&gt;
         @if (f.id === editingFindingId() &amp;&amp; examplesOf(f).length &gt; 0) {
           &lt;div class="examples"&gt;
             &lt;span&gt;套用例句：&lt;/span&gt;
@@ -1653,17 +1687,18 @@ export class FindingListComponent {
   }
 &lt;/ol&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/finding-list/finding-list.component.scss（加在最後）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.source {
-  font-size: 12px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #e8f0fe;
-  color: #1a5fb4;
+  padding: 2px var(--cc-space-sm);
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
 }
 
 .image-tip {
-  margin: 0;
-  font-size: 14px;
-  color: #5f6368;
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-sm);
+  margin: var(--cc-space-sm) 0 0;
+  color: var(--mat-sys-on-surface-variant);
 }</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// copy-editor.component.ts
 // 1. imports 陣列加入 CopyImageComponent（記得 import）
@@ -1673,11 +1708,12 @@ export class FindingListComponent {
   /** 圖上文字的結果：位置指向 imageText */
   readonly imageTextFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'IMAGE_TEXT'));
 
-// 3. 標色檢視改用 textFindings（copy-editor.component.html）
+// 3. 標色檢視與下方的操作說明改用 textFindings（copy-editor.component.html）
           &lt;cc-highlighted-text
             [text]="c.currentVersion.fullText"
             [findings]="textFindings()"
-            ...</code></pre></figure>
+            ...
+          @if (textFindings().length &gt; 0) {</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  /** 上傳或更換商品圖：後端以目前的文字＋新圖片建立新版本並重新檢核 */
   uploadImage(file: File): void {
     this.run(this.copyService.uploadImage(Number(this.id()), file), '已上傳商品圖並重新檢核');
@@ -1686,39 +1722,58 @@ export class FindingListComponent {
   removeImage(): void {
     this.run(this.copyService.removeImage(Number(this.id())), '已移除商品圖並重新檢核');
   }</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（放在標色檢視與「圖文 prompt」之間）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">      &lt;!-- 編輯文字時不能換圖：上傳會用「已儲存」的文字建立新版本，表單裡還沒存的修改會不見 --&gt;
-      &lt;cc-copy-image
-        [copyId]="c.id"
-        [version]="c.currentVersion"
-        [findings]="imageTextFindings()"
-        [activeFindingId]="activeFindingId()"
-        [editable]="editable() &amp;&amp; !editing()"
-        [busy]="busy()"
-        (upload)="uploadImage($event)"
-        (remove)="removeImage()"
-        (findingClick)="selectFinding($event)" /&gt;</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// review-page.component.ts：imports 加入 CopyImageComponent，findings 下面加
-  /** 文案文字的結果（位置指向 fullText）；圖上文字的結果（位置指向 imageText） */
-  readonly textFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'TEXT'));
-  readonly imageTextFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'IMAGE_TEXT'));</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.html（左欄改成）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">  &lt;div class="columns"&gt;
-    &lt;section&gt;
-      &lt;div class="text-box"&gt;
-        &lt;cc-highlighted-text
-          [text]="c.currentVersion.fullText"
-          [findings]="textFindings()"
-          [activeFindingId]="activeFindingId()"
-          (findingClick)="selectFinding($event)" /&gt;
-      &lt;/div&gt;
-      @if (c.currentVersion.hasImage) {
+<figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（放在標色檢視與「圖文 prompt」之間）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">        &lt;!-- 編輯文字時不能換圖：上傳會用「已儲存」的文字建立新版本，表單裡還沒存的修改會不見 --&gt;
         &lt;cc-copy-image
           [copyId]="c.id"
           [version]="c.currentVersion"
           [findings]="imageTextFindings()"
           [activeFindingId]="activeFindingId()"
-          (findingClick)="selectFinding($event)" /&gt;
-      }
-    &lt;/section&gt;</code></pre></figure>
+          [editable]="editable() &amp;&amp; !editing()"
+          [busy]="busy()"
+          (upload)="uploadImage($event)"
+          (remove)="removeImage()"
+          (findingClick)="selectFinding($event)" /&gt;</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// review-page.component.ts：imports 加入 CopyImageComponent，findings 下面加
+  /** 文案文字的結果（位置指向 fullText）；圖上文字的結果（位置指向 imageText） */
+  readonly textFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'TEXT'));
+  readonly imageTextFindings = computed(() =&gt; this.findings().filter((f) =&gt; f.source === 'IMAGE_TEXT'));</code></pre></figure>
+<figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.html（左欄改成）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">      &lt;section class="panel" aria-labelledby="original-title"&gt;
+        &lt;div class="panel-head"&gt;
+          &lt;h2 id="original-title"&gt;原文&lt;/h2&gt;
+          @if (c.check; as check) {
+            &lt;div class="summary" role="group" aria-label="檢核摘要"&gt;
+              @if (check.summary.high + check.summary.medium + check.summary.hint === 0) {
+                &lt;cc-risk-badge level="PASS" /&gt;
+              } @else {
+                &lt;cc-risk-badge level="HIGH" [count]="check.summary.high" /&gt;
+                &lt;cc-risk-badge level="MEDIUM" [count]="check.summary.medium" /&gt;
+                &lt;cc-risk-badge level="HINT" [count]="check.summary.hint" /&gt;
+              }
+            &lt;/div&gt;
+          }
+        &lt;/div&gt;
+        &lt;div class="text-box"&gt;
+          &lt;cc-highlighted-text
+            [text]="c.currentVersion.fullText"
+            [findings]="textFindings()"
+            [activeFindingId]="activeFindingId()"
+            (findingClick)="selectFinding($event)" /&gt;
+        &lt;/div&gt;
+        @if (textFindings().length &gt; 0) {
+          &lt;p class="cc-tip legend"&gt;
+            &lt;mat-icon aria-hidden="true"&gt;touch_app&lt;/mat-icon&gt;
+            &lt;span&gt;標色字句可以點選或用 Tab 鍵移動，會在檢核結果中定位說明。&lt;/span&gt;
+          &lt;/p&gt;
+        }
+        @if (c.currentVersion.hasImage) {
+          &lt;cc-copy-image
+            [copyId]="c.id"
+            [version]="c.currentVersion"
+            [findings]="imageTextFindings()"
+            [activeFindingId]="activeFindingId()"
+            (findingClick)="selectFinding($event)" /&gt;
+        }
+      &lt;/section&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.spec.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  it('附圖時：圖片的結果不標在文案上；清單標示「圖片畫面」，不提供改字按鈕', () =&gt; {
     const element: Finding = {
       ...detail.check!.findings[0],

@@ -1,7 +1,7 @@
 """課程首頁：系統介紹、架構、完整路線圖。"""
 from common import esc
 from tutsite import head, home_js, SIDE_NAME
-from course import PHASES
+from course import PHASES, CHAPTERS
 
 N_STEPS = {}  # 由 build2.py 填入：章號 → 步驟數
 
@@ -28,7 +28,7 @@ def build():
   <div class="eyebrow">copy-compliance · 全端專題教學</div>
   <h1>從零做出「商品文案法規檢核系統」</h1>
   <p class="lead">用 Spring Boot 4.2 與 Angular 19，一章一章做出完整系統：採購人員填商品資料就能產生文案，系統自動標出違反《食品安全衛生管理法》的詞句、給出改寫建議，最後由主管審核。</p>
-  <div class="meta"><span><b>對象</b> 學過 Java 與 HTML 基礎、沒做過完整專案</span><span><b>章節</b> 20 章，前後端交錯</span></div>
+  <div class="meta"><span><b>對象</b> 學過 Java 與 HTML 基礎、沒做過完整專案</span><span><b>章節</b> {len(CHAPTERS)} 章，前後端交錯</span></div>
   <a class="cta" href="{first}">從第 0 章開始</a>
 </header>
 

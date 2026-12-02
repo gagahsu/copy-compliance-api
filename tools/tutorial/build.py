@@ -3,7 +3,7 @@ HERE = _pl.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import common, home, chapters, tutsite, ch_api, ch_web
+import common, home, chapters, tutsite, ch_api, ch_web, ch_ext
 from course import neighbors
 
 OUT = pathlib.Path(__file__).parent / "site"; OUT.mkdir(exist_ok=True)
@@ -18,6 +18,7 @@ CHAPTERS = {
     12: (ch_api.CH12_GOAL, ch_api.CH12), 13: (ch_web.CH13_GOAL, ch_web.CH13), 14: (ch_web.CH14_GOAL, ch_web.CH14),
     15: (ch_api.CH15_GOAL, ch_api.CH15), 16: (ch_web.CH16_GOAL, ch_web.CH16), 17: (ch_api.CH17_GOAL, ch_api.CH17),
     18: (ch_web.CH18_GOAL, ch_web.CH18), 19: (ch_api.CH19_GOAL, ch_api.CH19),
+    20: (ch_ext.CH20_GOAL, ch_ext.CH20), 21: (ch_ext.CH21_GOAL, ch_ext.CH21),
 }
 
 pages = {}

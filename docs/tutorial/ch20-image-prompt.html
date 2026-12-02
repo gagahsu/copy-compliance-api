@@ -619,9 +619,10 @@ public class CopyExporter {
   generateImagePrompt(id: number): Observable&lt;CopyDetail&gt; {
     return this.http.post&lt;CopyDetail&gt;(`${this.url}/${id}/image-prompt`, {});
   }</code></pre></figure>
-<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.html（在品牌規範下面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">    &lt;mat-form-field appearance="outline"&gt;
-      &lt;mat-label&gt;圖片風格規範（背景、光線、構圖、禁止出現的元素）&lt;/mat-label&gt;
+<figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.html（在品牌規範下面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">    &lt;mat-form-field appearance="outline" subscriptSizing="dynamic"&gt;
+      &lt;mat-label&gt;圖片風格規範&lt;/mat-label&gt;
       &lt;textarea matInput id="category-image-style" formControlName="imageStyleGuide" rows="4"&gt;&lt;/textarea&gt;
+      &lt;mat-hint&gt;背景、光線、構圖、禁止出現的元素&lt;/mat-hint&gt;
     &lt;/mat-form-field&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/admin/category-form-dialog/category-form-dialog.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">// form 加一個控制項（放在 brandGuide 下面）
     imageStyleGuide: [this.category?.imageStyleGuide ?? ''],
@@ -633,28 +634,31 @@ public class CopyExporter {
       brandGuide: v.brandGuide || null,
       imageStyleGuide: v.imageStyleGuide || null,
     };</code></pre></figure>
-<div class="box note"><span class="label">重點</span><ul class="plain"><li>欄位名稱和後端完全一致（<code>imageStyleGuide</code>、<code>imagePrompt</code>），型別集中在 <code>models.ts</code>。</li><li>加了欄位後，測試裡手寫的 Category、VersionContent 物件也要補 <code>imageStyleGuide: null</code>、<code>imagePrompt: null</code>，否則 TypeScript 會報錯。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="frontend-model"> 我完成這個步驟了</label></section><section class="step" id="frontend-editor"><div class="step-head"><span class="step-no">步驟 8</span><h2>前端：文案編輯器的圖文 prompt 區塊</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（放在左欄 section 的最後）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">      &lt;!-- 圖文 prompt：核准後用定稿的標題與賣點產生，貼到 AI 繪圖工具一次生出含文字的商品圖 --&gt;
-      &lt;div class="image-prompt"&gt;
-        &lt;div class="image-prompt-head"&gt;
-          &lt;h2&gt;圖文 prompt&lt;/h2&gt;
-          @if (c.status === 'APPROVED') {
-            &lt;button mat-stroked-button type="button" (click)="generateImagePrompt()" [disabled]="busy()"&gt;
-              {{ c.currentVersion.imagePrompt ? '重新產生' : '產生圖文 prompt' }}
-            &lt;/button&gt;
-          }
-        &lt;/div&gt;
-        @if (c.status !== 'APPROVED') {
-          &lt;p class="tip"&gt;主管核准後，可以用定稿的標題與賣點產生圖文 prompt。&lt;/p&gt;
-        } @else {
-          @if (c.currentVersion.imagePrompt; as prompt) {
-            &lt;p class="prompt-text"&gt;{{ prompt }}&lt;/p&gt;
-            &lt;button mat-button type="button" (click)="copyImagePrompt(prompt)"&gt;複製&lt;/button&gt;
-            &lt;p class="tip"&gt;生成圖片後請核對圖上的文字：繪圖工具偶爾會寫錯字或多加文字。&lt;/p&gt;
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>欄位名稱和後端完全一致（<code>imageStyleGuide</code>、<code>imagePrompt</code>），型別集中在 <code>models.ts</code>。</li><li>加了欄位後，測試裡手寫的 Category、VersionContent 物件也要補 <code>imageStyleGuide: null</code>、<code>imagePrompt: null</code>，否則 TypeScript 會報錯。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="frontend-model"> 我完成這個步驟了</label></section><section class="step" id="frontend-editor"><div class="step-head"><span class="step-no">步驟 8</span><h2>前端：文案編輯器的圖文 prompt 區塊</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（放在左欄 section 的最後）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">        &lt;!-- 圖文 prompt：核准後用定稿的標題與賣點產生，貼到 AI 繪圖工具一次生出含文字的商品圖 --&gt;
+        &lt;section class="image-prompt" aria-labelledby="image-prompt-title"&gt;
+          &lt;div class="image-prompt-head"&gt;
+            &lt;h3 id="image-prompt-title"&gt;圖文 prompt&lt;/h3&gt;
+            @if (c.status === 'APPROVED') {
+              &lt;button mat-stroked-button type="button" (click)="generateImagePrompt()" [disabled]="busy()"&gt;
+                {{ c.currentVersion.imagePrompt ? '重新產生' : '產生圖文 prompt' }}
+              &lt;/button&gt;
+            }
+          &lt;/div&gt;
+          @if (c.status !== 'APPROVED') {
+            &lt;p class="tip"&gt;主管核准後，可以用定稿的標題與賣點產生圖文 prompt。&lt;/p&gt;
           } @else {
-            &lt;p class="tip"&gt;依定稿與品類的圖片風格規範產生，貼到 AI 繪圖工具就能生出含標題與賣點的商品圖。&lt;/p&gt;
+            @if (c.currentVersion.imagePrompt; as prompt) {
+              &lt;p class="prompt-text"&gt;{{ prompt }}&lt;/p&gt;
+              &lt;button mat-button type="button" (click)="copyImagePrompt(prompt)"&gt;
+                &lt;mat-icon aria-hidden="true"&gt;content_copy&lt;/mat-icon&gt;
+                複製
+              &lt;/button&gt;
+              &lt;p class="tip"&gt;生成圖片後請核對圖上的文字：繪圖工具偶爾會寫錯字或多加文字。&lt;/p&gt;
+            } @else {
+              &lt;p class="tip"&gt;依定稿與品類的圖片風格規範產生，貼到 AI 繪圖工具就能生出含標題與賣點的商品圖。&lt;/p&gt;
+            }
           }
-        }
-      &lt;/div&gt;</code></pre></figure>
+        &lt;/section&gt;</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  /** 產生圖文 prompt：只有 APPROVED 才能產生（圖上的文字必須是核准的定稿），不改變狀態 */
   generateImagePrompt(): void {
     this.run(this.copyService.generateImagePrompt(Number(this.id())), '已產生圖文 prompt');
@@ -667,37 +671,41 @@ public class CopyExporter {
       .catch(() =&gt; this.notify.error('無法複製，請手動選取文字'));
   }</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.scss（加在最後）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.image-prompt {
-  margin-top: 24px;
-  padding-top: 12px;
-  border-top: 1px solid #ddd;
+  margin-top: var(--cc-space-md);
+  padding: var(--cc-space-md) var(--cc-space-lg);
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container-low);
 }
 
 .image-prompt-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cc-space-sm);
+
+  h3 {
+    margin: 0;
+  }
 }
 
-.image-prompt h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
+/* prompt 是要貼給工具的文字，用等寬字體方便核對 */
 .prompt-text {
-  margin: 12px 0 4px;
-  padding: 12px;
-  border-radius: 8px;
-  background: #f5f5f5;
+  margin: var(--cc-space-md) 0 var(--cc-space-xs);
+  padding: var(--cc-space-md);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+  font: var(--mat-sys-body-medium);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.tip {
-  color: #5f6368;
-  font-size: 14px;
+/* 手機：和原文框一樣縮小左右留白（加進原本 @media (max-width: 599px) 的清單） */
+@media (max-width: 599px) {
+  .image-prompt {
+    padding-inline: var(--cc-space-md);
+  }
 }</code></pre></figure>
 <figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.spec.ts（加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">  it('核准前不顯示產生圖文 prompt 按鈕', () =&gt; {
     expect(fixture.nativeElement.querySelector('.image-prompt button')).toBeNull();
@@ -719,7 +727,7 @@ public class CopyExporter {
     expect(fixture.nativeElement.querySelector('.prompt-text').textContent).toContain('Oolong tea, soft light');
   });</code></pre></figure>
 <p>spec 的 <code>createSpyObj</code> 清單也要加上 <code>'generateImagePrompt'</code>。</p>
-<div class="box note"><span class="label">重點</span><ul class="plain"><li>核准前只顯示說明，不顯示按鈕；真正擋住的是後端的 409。</li><li><code>@if (...; as prompt)</code> 只能寫在第一個 <code>@if</code>，不能寫在 <code>@else if</code>，所以這裡用巢狀的 <code>@if</code>。</li></ul></div>
+<div class="box note"><span class="label">重點</span><ul class="plain"><li>核准前只顯示說明，不顯示按鈕；真正擋住的是後端的 409。</li><li>區塊放在左欄「原文」卡片裡，標題用 <code>&lt;h3&gt;</code>（卡片的標題是 <code>&lt;h2&gt;</code>），標題層級才連貫；樣式沿用第 2 章的間距與色彩變數，深色模式也正常。</li><li><code>@if (...; as prompt)</code> 只能寫在第一個 <code>@if</code>，不能寫在 <code>@else if</code>，所以這裡用巢狀的 <code>@if</code>。</li></ul></div>
 <details class="trouble"><summary>"as" expression is only allowed on the primary @if block</summary><div><p>把 <code>@else if (x; as y)</code> 改成 <code>@else { @if (x; as y) { ... } }</code>。</p></div></details><label class="done-toggle"><input type="checkbox" data-step="frontend-editor"> 我完成這個步驟了</label></section><section class="step" id="run"><div class="step-head"><span class="step-no">步驟 9</span><h2>試試看</h2></div><figure class="code"><figcaption><span><span class="tag">終端機</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-bash">./gradlew bootRun      # 後端（會執行 V15）
 npm start              # 前端</code></pre></figure>
 <ol class="plain">
