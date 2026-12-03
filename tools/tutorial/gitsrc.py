@@ -64,8 +64,8 @@ class Snap:
         return code(body, lang, path=f"{path}（{note}）")
 
 
-def shot(name, caption, width=1100):
-    """把截圖縮小、轉成 JPEG 後內嵌，網頁比較輕"""
+def shot(name, caption, width=1100, alt=None):
+    """把截圖縮小、轉成 JPEG 後內嵌，網頁比較輕。alt 預設與說明文字相同"""
     from PIL import Image
     img = Image.open(SHOTS + name).convert("RGB")
     if img.width > width:
@@ -73,7 +73,7 @@ def shot(name, caption, width=1100):
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=82)
     uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
-    return (f'<figure class="shot"><img src="{uri}" alt="{caption}" width="{img.width}" height="{img.height}">'
+    return (f'<figure class="shot"><img src="{uri}" alt="{alt or caption}" width="{img.width}" height="{img.height}">'
             f'<figcaption>{caption}</figcaption></figure>')
 
 

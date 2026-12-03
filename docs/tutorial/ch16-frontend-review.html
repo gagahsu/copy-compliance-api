@@ -309,13 +309,15 @@ export interface ReviewRequest {
   /** 匯出定稿：回傳檔案內容（Blob），由畫面觸發下載 */
   export(id: number, format: 'txt' | 'csv'): Observable&lt;Blob&gt; {
     return this.http.get(`${this.url}/${id}/export`, { params: { format }, responseType: 'blob' });
-  }</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>匯出要帶 token，不能直接用 <code>&lt;a href&gt;</code>，所以用 <code>responseType: 'blob'</code> 取得檔案內容。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="editor"><div class="step-head"><span class="step-no">步驟 2</span><h2>編輯器的送審與匯出</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+  }</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>匯出要帶 token，不能直接用 <code>&lt;a href&gt;</code>，所以用 <code>responseType: 'blob'</code> 取得檔案內容。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="service"> 我完成這個步驟了</label></section><section class="step" id="editor"><div class="step-head"><span class="step-no">步驟 2</span><h2>編輯器的送審與匯出</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpErrorResponse } from '@angular/common/http';
+import { Component, Injector, OnInit, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 
 import { CopyService } from '../../../core/api/copy.service';
@@ -323,6 +325,7 @@ import { CopyContent, CopyDetail, Finding } from '../../../core/api/models';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { DisclaimerComponent } from '../../../shared/disclaimer/disclaimer.component';
 import { HighlightedTextComponent } from '../../../shared/highlighted-text/highlighted-text.component';
+import { RiskBadgeComponent } from '../../../shared/risk-badge/risk-badge.component';
 import { StatusBadgeComponent } from '../../../shared/status-badge/status-badge.component';
 import { applyReplacement, extractReplacement, locateFinding } from '../copy-text';
 import { FindingListComponent } from '../finding-list/finding-list.component';
@@ -339,11 +342,13 @@ import { FindingListComponent } from '../finding-list/finding-list.component';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatIconModule,
     MatMenuModule,
-    MatTooltipModule,
+    MatProgressBarModule,
     HighlightedTextComponent,
     FindingListComponent,
     StatusBadgeComponent,
+    RiskBadgeComponent,
     DisclaimerComponent,
   ],
   templateUrl: './copy-editor.component.html',
@@ -353,6 +358,7 @@ export class CopyEditorComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly copyService = inject(CopyService);
   private readonly notify = inject(NotificationService);
+  private readonly injector = inject(Injector);
 
   readonly id = input.required&lt;string&gt;();
 
@@ -364,6 +370,10 @@ export class CopyEditorComponent implements OnInit {
   /** 正在改的欄位：0 = 標題、1～n = 賣點、最後一個 = 描述 */
   private editField: number | null = null;
   readonly busy = signal(false);
+  /** 第一次載入失敗（API 錯誤）：顯示錯誤畫面與「重新載入」 */
+  readonly loadFailed = signal(false);
+  /** 載入失敗的原因是 404（文案不存在）：錯誤畫面改說「找不到」，不提供重新載入 */
+  readonly notFound = signal(false);
 
   readonly findings = computed(() =&gt; this.copy()?.check?.findings ?? []);
   /** 可以新增版本的狀態 */
@@ -389,7 +399,14 @@ export class CopyEditorComponent implements OnInit {
   }
 
   load(): void {
-    this.copyService.get(Number(this.id())).subscribe((copy) =&gt; this.copy.set(copy));
+    this.loadFailed.set(false);
+    this.copyService.get(Number(this.id())).subscribe({
+      next: (copy) =&gt; this.copy.set(copy),
+      error: (error: HttpErrorResponse) =&gt; {
+        this.notFound.set(error.status === 404);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   /** 點標色片段：右欄捲動到對應的說明 */
@@ -398,7 +415,11 @@ export class CopyEditorComponent implements OnInit {
     document.getElementById('finding-' + findingId)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  startEdit(): void {
+  /**
+   * 打開編輯表單。「編輯」按鈕會跟著消失，焦點要移到標題欄，不然會掉回頁面最上方。
+   * 「修改這裡」會自己把焦點放到命中的欄位，所以傳 false。
+   */
+  startEdit(focusTitle = true): void {
     const version = this.copy()!.currentVersion;
     // 匯入的文案賣點數量不一定是 3 點，依版本內容重建賣點欄位，setValue 才不會因為數量不同而出錯
     this.bullets.clear();
@@ -407,12 +428,17 @@ export class CopyEditorComponent implements OnInit {
     );
     this.form.setValue({ title: version.title, bullets: version.bullets, description: version.description });
     this.editing.set(true);
+    if (focusTitle) {
+      this.focusLater(() =&gt; document.getElementById('edit-title')?.focus());
+    }
   }
 
+  /** 取消或儲存後關閉表單：表單消失，焦點回到「編輯」按鈕 */
   stopEdit(): void {
     this.editing.set(false);
     this.editingFindingId.set(null);
     this.editField = null;
+    this.focusLater(() =&gt; document.getElementById('edit-start')?.focus());
   }
 
   /**
@@ -422,7 +448,7 @@ export class CopyEditorComponent implements OnInit {
   editAt(finding: Finding): void {
     const version = this.copy()!.currentVersion;
     if (!this.editing()) {
-      this.startEdit();
+      this.startEdit(false);
     }
     const range = locateFinding(version, finding);
     this.activeFindingId.set(finding.id);
@@ -430,7 +456,7 @@ export class CopyEditorComponent implements OnInit {
     this.editField = range ? range.field : 0;
 
     // 等 Angular 把表單畫出來，才找得到輸入框
-    setTimeout(() =&gt; {
+    this.focusLater(() =&gt; {
       const element = this.fieldElement(this.editField!);
       if (!element) {
         return;
@@ -467,6 +493,10 @@ export class CopyEditorComponent implements OnInit {
   saveVersion(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // 焦點移到第一個有錯的欄位，鍵盤與螢幕閱讀器使用者才知道要改哪裡
+      this.focusLater(() =&gt;
+        document.querySelector&lt;HTMLElement&gt;('cc-copy-editor .edit-form .ng-invalid:is(input, textarea)')?.focus(),
+      );
       return;
     }
     this.submitVersion(this.form.getRawValue(), '已儲存新版本並重新檢核');
@@ -508,6 +538,14 @@ export class CopyEditorComponent implements OnInit {
     this.run(this.copyService.addVersion(Number(this.id()), content), message, () =&gt; this.stopEdit());
   }
 
+  /**
+   * 等畫面更新完再執行（例如移焦點）。不用 setTimeout：app 開了 eventCoalescing，
+   * setTimeout 執行時新元素可能還沒畫出來。
+   */
+  private focusLater(callback: () =&gt; void): void {
+    afterNextRender(callback, { injector: this.injector });
+  }
+
   /** 欄位編號對應的表單控制項 */
   private fieldControl(field: number): FormControl&lt;string&gt; {
     if (field === 0) {
@@ -547,114 +585,186 @@ export class CopyEditorComponent implements OnInit {
       },
     });
   }
-}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">@if (copy(); as c) {
-  &lt;div class="cc-page-header"&gt;
-    &lt;h1&gt;{{ c.productName }}&lt;/h1&gt;
-    &lt;a mat-button [routerLink]="['/copies', c.id, 'versions']"&gt;版本紀錄&lt;/a&gt;
-  &lt;/div&gt;
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.html（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;!-- 呼叫 API（檢核、儲存、送審…）期間：頂端進度條＋按鈕停用，防止重複送出 --&gt;
+&lt;div class="busy-slot"&gt;
+  @if (busy()) {
+    &lt;mat-progress-bar mode="indeterminate" aria-label="處理中" /&gt;
+  }
+&lt;/div&gt;
+&lt;p class="cc-visually-hidden" role="status" aria-live="polite"&gt;{{ busy() ? '處理中，請稍候…' : '' }}&lt;/p&gt;
+
+@if (copy(); as c) {
+  &lt;header class="page-head"&gt;
+    &lt;div class="cc-page-header"&gt;
+      &lt;h1&gt;{{ c.productName }}&lt;/h1&gt;
+      &lt;a mat-stroked-button [routerLink]="['/copies', c.id, 'versions']"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;history&lt;/mat-icon&gt;
+        版本紀錄
+      &lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class="meta"&gt;
+      &lt;cc-status-badge [status]="c.status" /&gt;
+      &lt;span&gt;第 {{ c.currentVersion.versionNo }} 版&lt;/span&gt;
+      &lt;span aria-hidden="true"&gt;·&lt;/span&gt;
+      &lt;span&gt;{{ c.source === 'GENERATED' ? 'AI 生成' : '匯入' }}&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
 
   @if (rejectReason(); as reason) {
     &lt;div class="banner reject" role="alert"&gt;
-      &lt;strong&gt;主管退回：&lt;/strong&gt;{{ reason }}
-      &lt;span&gt;請修改後儲存新版本，再重新送審。&lt;/span&gt;
+      &lt;mat-icon aria-hidden="true"&gt;undo&lt;/mat-icon&gt;
+      &lt;div&gt;
+        &lt;strong&gt;主管退回：&lt;/strong&gt;{{ reason }}
+        &lt;p&gt;請修改後儲存新版本，再重新送審。&lt;/p&gt;
+      &lt;/div&gt;
     &lt;/div&gt;
   }
 
-  &lt;div class="columns"&gt;
-    &lt;section class="left"&gt;
-      &lt;div class="status-bar"&gt;
-        &lt;cc-status-badge [status]="c.status" /&gt;
-        &lt;span&gt;第 {{ c.currentVersion.versionNo }} 版&lt;/span&gt;
-        &lt;span&gt;{{ c.source === 'GENERATED' ? 'AI 生成' : '匯入' }}&lt;/span&gt;
-      &lt;/div&gt;
-
-      @if (c.check; as check) {
-        &lt;div class="summary"&gt;
-          &lt;span class="chip high"&gt;高風險 {{ check.summary.high }}&lt;/span&gt;
-          &lt;span class="chip medium"&gt;中風險 {{ check.summary.medium }}&lt;/span&gt;
-          &lt;span class="chip hint"&gt;提示 {{ check.summary.hint }}&lt;/span&gt;
+  &lt;!-- 原文與檢核結果並排：容器夠寬時左右兩欄，窄時上下排列（用容器寬度判斷，不受側邊選單影響） --&gt;
+  &lt;div class="layout"&gt;
+    &lt;div class="columns"&gt;
+      &lt;section class="panel" aria-labelledby="original-title"&gt;
+        &lt;div class="panel-head"&gt;
+          &lt;h2 id="original-title"&gt;原文&lt;/h2&gt;
+          @if (c.check; as check) {
+            &lt;div class="summary" role="group" aria-label="檢核摘要"&gt;
+              @if (check.summary.high + check.summary.medium + check.summary.hint === 0) {
+                &lt;cc-risk-badge level="PASS" /&gt;
+              } @else {
+                &lt;cc-risk-badge level="HIGH" [count]="check.summary.high" /&gt;
+                &lt;cc-risk-badge level="MEDIUM" [count]="check.summary.medium" /&gt;
+                &lt;cc-risk-badge level="HINT" [count]="check.summary.hint" /&gt;
+              }
+            &lt;/div&gt;
+          }
         &lt;/div&gt;
-      } @else {
-        &lt;p class="banner"&gt;這個版本還沒完成檢核，請按「重新檢核」。&lt;/p&gt;
-      }
 
-      @if (editing()) {
-        &lt;form class="edit-form" [formGroup]="form" (ngSubmit)="saveVersion()"&gt;
-          &lt;mat-form-field appearance="outline"&gt;
-            &lt;mat-label&gt;標題&lt;/mat-label&gt;
-            &lt;input matInput id="edit-title" formControlName="title" /&gt;
-            @if (form.controls.title.hasError('required')) {
-              &lt;mat-error&gt;請輸入標題&lt;/mat-error&gt;
-            }
-          &lt;/mat-form-field&gt;
-          @for (bullet of bullets.controls; track $index; let i = $index) {
+        @if (editing()) {
+          &lt;form class="edit-form" [formGroup]="form" (ngSubmit)="saveVersion()"&gt;
             &lt;mat-form-field appearance="outline"&gt;
-              &lt;mat-label&gt;賣點 {{ i + 1 }}&lt;/mat-label&gt;
-              &lt;input matInput [id]="'edit-bullet-' + i" [formControl]="bullet" /&gt;
-              @if (bullet.hasError('required')) {
-                &lt;mat-error&gt;賣點不可空白&lt;/mat-error&gt;
+              &lt;mat-label&gt;標題&lt;/mat-label&gt;
+              &lt;input matInput id="edit-title" formControlName="title" /&gt;
+              &lt;mat-hint align="end"&gt;{{ form.controls.title.value.length }} / 100&lt;/mat-hint&gt;
+              @if (form.controls.title.hasError('required')) {
+                &lt;mat-error&gt;請輸入標題&lt;/mat-error&gt;
+              } @else if (form.controls.title.hasError('maxlength')) {
+                &lt;mat-error&gt;標題最多 100 字&lt;/mat-error&gt;
               }
             &lt;/mat-form-field&gt;
-          }
-          &lt;mat-form-field appearance="outline"&gt;
-            &lt;mat-label&gt;描述&lt;/mat-label&gt;
-            &lt;textarea matInput id="edit-description" formControlName="description" rows="8"&gt;&lt;/textarea&gt;
-            @if (form.controls.description.hasError('required')) {
-              &lt;mat-error&gt;請輸入描述&lt;/mat-error&gt;
+            @for (bullet of bullets.controls; track $index; let i = $index) {
+              &lt;mat-form-field appearance="outline"&gt;
+                &lt;mat-label&gt;賣點 {{ i + 1 }}&lt;/mat-label&gt;
+                &lt;input matInput [id]="'edit-bullet-' + i" [formControl]="bullet" /&gt;
+                &lt;mat-hint align="end"&gt;{{ bullet.value.length }} / 100&lt;/mat-hint&gt;
+                @if (bullet.hasError('required')) {
+                  &lt;mat-error&gt;賣點不可空白&lt;/mat-error&gt;
+                } @else if (bullet.hasError('maxlength')) {
+                  &lt;mat-error&gt;每點最多 100 字&lt;/mat-error&gt;
+                }
+              &lt;/mat-form-field&gt;
             }
-          &lt;/mat-form-field&gt;
-          &lt;div class="cc-actions"&gt;
-            &lt;button mat-flat-button type="submit" [disabled]="busy()"&gt;儲存新版本&lt;/button&gt;
-            &lt;button mat-button type="button" (click)="stopEdit()"&gt;取消&lt;/button&gt;
+            &lt;mat-form-field appearance="outline"&gt;
+              &lt;mat-label&gt;描述&lt;/mat-label&gt;
+              &lt;textarea matInput id="edit-description" formControlName="description" rows="8"&gt;&lt;/textarea&gt;
+              @if (form.controls.description.hasError('required')) {
+                &lt;mat-error&gt;請輸入描述&lt;/mat-error&gt;
+              }
+            &lt;/mat-form-field&gt;
+            &lt;div class="cc-actions"&gt;
+              &lt;button mat-flat-button type="submit" [disabled]="busy()"&gt;
+                &lt;mat-icon aria-hidden="true"&gt;save&lt;/mat-icon&gt;
+                {{ busy() ? '儲存並檢核中…' : '儲存新版本' }}
+              &lt;/button&gt;
+              &lt;button mat-button type="button" (click)="stopEdit()" [disabled]="busy()"&gt;取消&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/form&gt;
+        } @else {
+          &lt;div class="text-box"&gt;
+            &lt;cc-highlighted-text
+              [text]="c.currentVersion.fullText"
+              [findings]="findings()"
+              [activeFindingId]="activeFindingId()"
+              (findingClick)="selectFinding($event)" /&gt;
           &lt;/div&gt;
-        &lt;/form&gt;
-      } @else {
-        &lt;div class="text-box"&gt;
-          &lt;cc-highlighted-text
-            [text]="c.currentVersion.fullText"
+          @if (findings().length &gt; 0) {
+            &lt;p class="tip legend"&gt;
+              &lt;mat-icon aria-hidden="true"&gt;touch_app&lt;/mat-icon&gt;
+              &lt;span&gt;標色字句可以點選或用 Tab 鍵移動，會顯示違反的法規與原因，並在檢核結果中定位說明。&lt;/span&gt;
+            &lt;/p&gt;
+          }
+          @if (editable()) {
+            &lt;button mat-stroked-button type="button" id="edit-start" (click)="startEdit()" [disabled]="busy()"&gt;
+              &lt;mat-icon aria-hidden="true"&gt;edit&lt;/mat-icon&gt;
+              編輯
+            &lt;/button&gt;
+          }
+        }
+      &lt;/section&gt;
+
+      &lt;section class="panel results" aria-labelledby="results-title"&gt;
+        &lt;div class="panel-head"&gt;
+          &lt;h2 id="results-title"&gt;檢核結果與建議&lt;/h2&gt;
+        &lt;/div&gt;
+        @if (c.check) {
+          &lt;cc-finding-list
             [findings]="findings()"
             [activeFindingId]="activeFindingId()"
-            (findingClick)="selectFinding($event)" /&gt;
-        &lt;/div&gt;
-        @if (editable()) {
-          &lt;button mat-stroked-button type="button" (click)="startEdit()" [disabled]="busy()"&gt;編輯&lt;/button&gt;
+            [readonly]="!editable()"
+            [busy]="busy()"
+            [editing]="editing()"
+            [editingFindingId]="editingFindingId()"
+            (selectFinding)="selectFinding($event)"
+            (adopt)="adoptSuggestion($event)"
+            (editAt)="editAt($event)"
+            (useExample)="useExample($event)" /&gt;
+        } @else {
+          &lt;!-- 空狀態：這個版本還沒有檢核紀錄 --&gt;
+          &lt;div class="cc-state"&gt;
+            &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;pending_actions&lt;/mat-icon&gt;
+            &lt;p class="cc-state-title"&gt;這個版本還沒完成檢核&lt;/p&gt;
+            &lt;p class="tip"&gt;按下方「重新檢核」，系統會比對法規規則並由 AI 判斷，通常 15 秒內完成。&lt;/p&gt;
+          &lt;/div&gt;
         }
-      }
-    &lt;/section&gt;
-
-    &lt;section class="right"&gt;
-      &lt;h2&gt;檢核結果&lt;/h2&gt;
-      &lt;cc-finding-list
-        [findings]="findings()"
-        [activeFindingId]="activeFindingId()"
-        [readonly]="!editable()"
-        [busy]="busy()"
-        [editing]="editing()"
-        [editingFindingId]="editingFindingId()"
-        (selectFinding)="selectFinding($event)"
-        (adopt)="adoptSuggestion($event)"
-        (editAt)="editAt($event)"
-        (useExample)="useExample($event)" /&gt;
-    &lt;/section&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
   &lt;/div&gt;
 
-  &lt;div class="action-bar cc-actions"&gt;
+  &lt;div class="action-bar"&gt;
     @if (c.status === 'DRAFT') {
-      &lt;button mat-flat-button type="button" (click)="recheck()" [disabled]="busy()"&gt;重新檢核&lt;/button&gt;
+      &lt;button mat-flat-button type="button" (click)="recheck()" [disabled]="busy()"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;fact_check&lt;/mat-icon&gt;
+        {{ busy() ? '檢核中…' : '重新檢核' }}
+      &lt;/button&gt;
     }
     @if (c.status === 'CHECKED') {
-      &lt;!-- disabled 的按鈕不會觸發 tooltip，所以把 tooltip 放在外層 span --&gt;
-      &lt;span [matTooltip]="c.check?.submittable ? '' : '仍有高風險詞句，需修改後才能送審'"&gt;
-        &lt;button mat-flat-button type="button" (click)="submit()" [disabled]="busy() || !c.check?.submittable"&gt;
-          送審
-        &lt;/button&gt;
-      &lt;/span&gt;
+      &lt;button
+        mat-flat-button
+        type="button"
+        (click)="submit()"
+        [disabled]="busy() || !c.check?.submittable"
+        [attr.aria-describedby]="c.check?.submittable ? null : 'submit-blocked'"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;send&lt;/mat-icon&gt;
+        送審
+      &lt;/button&gt;
+      @if (!c.check?.submittable) {
+        &lt;!-- 不用 tooltip：停用的按鈕拿不到 focus，鍵盤使用者看不到原因，所以直接顯示文字 --&gt;
+        &lt;p class="blocked" id="submit-blocked"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;error&lt;/mat-icon&gt;
+          &lt;span&gt;仍有高風險詞句，需修改後才能送審。&lt;/span&gt;
+        &lt;/p&gt;
+      }
     }
     @if (c.status === 'SUBMITTED') {
-      &lt;span class="waiting"&gt;審核中，請等待主管核准。&lt;/span&gt;
+      &lt;p class="waiting"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;hourglass_top&lt;/mat-icon&gt;
+        &lt;span&gt;審核中，請等待主管核准。&lt;/span&gt;
+      &lt;/p&gt;
     }
     @if (c.status === 'APPROVED') {
-      &lt;button mat-flat-button type="button" [matMenuTriggerFor]="exportMenu"&gt;匯出&lt;/button&gt;
+      &lt;button mat-flat-button type="button" [matMenuTriggerFor]="exportMenu"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;download&lt;/mat-icon&gt;
+        匯出
+      &lt;/button&gt;
       &lt;mat-menu #exportMenu="matMenu"&gt;
         &lt;button mat-menu-item type="button" (click)="exportFile('txt')"&gt;純文字（.txt）&lt;/button&gt;
         &lt;button mat-menu-item type="button" (click)="exportFile('csv')"&gt;試算表（.csv）&lt;/button&gt;
@@ -663,25 +773,82 @@ export class CopyEditorComponent implements OnInit {
   &lt;/div&gt;
 
   &lt;cc-disclaimer /&gt;
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>送審按鈕只在 CHECKED 顯示；<code>submittable</code> 為 false 時 disabled，滑過提示「仍有高風險詞句」。</li><li>disabled 的按鈕不會觸發 tooltip，所以 tooltip 放在外層 span。</li><li>下載：用 Blob 建立暫時網址，模擬點擊 <code>&lt;a download&gt;</code>，再釋放網址。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="editor"> 我完成這個步驟了</label></section><section class="step" id="list"><div class="step-head"><span class="step-no">步驟 3</span><h2>待審清單</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-list/review-list.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { DatePipe } from '@angular/common';
+} @else if (loadFailed()) {
+  &lt;!-- 錯誤狀態：文案不存在（404）或其他 API 失敗 --&gt;
+  &lt;div class="cc-state cc-state--error" role="alert"&gt;
+    @if (notFound()) {
+      &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;search_off&lt;/mat-icon&gt;
+      &lt;h1 class="cc-state-title"&gt;找不到這份文案&lt;/h1&gt;
+      &lt;p class="tip"&gt;這份文案可能已被刪除，或網址有誤。&lt;/p&gt;
+      &lt;div class="cc-actions"&gt;
+        &lt;a mat-flat-button routerLink="/copies"&gt;回我的文案&lt;/a&gt;
+      &lt;/div&gt;
+    } @else {
+      &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;cloud_off&lt;/mat-icon&gt;
+      &lt;h1 class="cc-state-title"&gt;無法載入這份文案&lt;/h1&gt;
+      &lt;p class="tip"&gt;可能是網路不穩或伺服器暫時沒有回應，請稍後再試。&lt;/p&gt;
+      &lt;div class="cc-actions"&gt;
+        &lt;button mat-flat-button type="button" (click)="load()"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;refresh&lt;/mat-icon&gt;
+          重新載入
+        &lt;/button&gt;
+        &lt;a mat-button routerLink="/copies"&gt;回我的文案&lt;/a&gt;
+      &lt;/div&gt;
+    }
+  &lt;/div&gt;
+} @else {
+  &lt;!-- 載入中：骨架畫面，保留版面位置 --&gt;
+  &lt;div class="skeleton" role="status" aria-label="文案載入中"&gt;
+    &lt;div class="cc-bone bone-title"&gt;&lt;/div&gt;
+    &lt;div class="cc-bone bone-line"&gt;&lt;/div&gt;
+    &lt;div class="skeleton-columns"&gt;
+      &lt;div class="cc-bone bone-block"&gt;&lt;/div&gt;
+      &lt;div class="cc-bone bone-block"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>送審按鈕只在 CHECKED 顯示；<code>submittable</code> 為 false 時 disabled，並在按鈕旁直接顯示「仍有高風險詞句，需修改後才能送審」。</li><li>為什麼不用 tooltip？停用的按鈕拿不到焦點，用鍵盤的人永遠看不到 tooltip。直接顯示文字，再用 <code>aria-describedby</code> 把說明和按鈕連起來，螢幕閱讀器念到按鈕時也會念出原因。</li><li>下載：用 Blob 建立暫時網址，模擬點擊 <code>&lt;a download&gt;</code>，再釋放網址。</li></ul></div><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.scss（在「下方操作列」後面加入）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">/* 送審被擋下的原因、等待審核的說明：圖示＋文字 */
+.blocked,
+.waiting {
+  display: flex;
+  gap: var(--cc-space-sm);
+  align-items: center;
+}
+
+.blocked {
+  color: var(--mat-sys-error);
+}
+
+.waiting {
+  color: var(--cc-warning);
+}</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="editor"> 我完成這個步驟了</label></section><section class="step" id="list"><div class="step-head"><span class="step-no">步驟 3</span><h2>待審清單</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-list/review-list.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { CopyService } from '../../../core/api/copy.service';
 import { CopySummary } from '../../../core/api/models';
+import { RiskBadgeComponent } from '../../../shared/risk-badge/risk-badge.component';
 
 /** 待審清單（/review）：狀態為 SUBMITTED 的文案 */
 @Component({
   selector: 'cc-review-list',
-  imports: [MatTableModule, MatPaginatorModule, DatePipe],
+  imports: [
+    RouterLink,
+    MatTableModule,
+    MatPaginatorModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    DatePipe,
+    RiskBadgeComponent,
+  ],
   templateUrl: './review-list.component.html',
-  styles: `
-    .row { cursor: pointer; }
-    .row:hover { background: rgba(0, 0, 0, 0.04); }
-    .num { font-variant-numeric: tabular-nums; }
-  `,
+  // 樣式變多了，從 inline styles 移到獨立檔案，和其他列表頁一致
+  styleUrl: './review-list.component.scss',
 })
 export class ReviewListComponent implements OnInit {
   private readonly copyService = inject(CopyService);
@@ -690,6 +857,11 @@ export class ReviewListComponent implements OnInit {
   readonly copies = signal&lt;CopySummary[]&gt;([]);
   readonly total = signal(0);
   readonly pageIndex = signal(0);
+  /** 第一次載入完成前顯示骨架；之後換頁時顯示進度條 */
+  readonly loaded = signal(false);
+  readonly loading = signal(false);
+  /** API 錯誤：顯示錯誤畫面與「重新載入」 */
+  readonly loadFailed = signal(false);
   readonly pageSize = 20;
   readonly displayedColumns = ['productName', 'createdByName', 'updatedAt', 'medium'];
 
@@ -706,22 +878,78 @@ export class ReviewListComponent implements OnInit {
     this.router.navigate(['/review', copy.id]);
   }
 
-  private load(): void {
-    this.copyService.list('SUBMITTED', this.pageIndex(), this.pageSize).subscribe((page) =&gt; {
-      this.copies.set(page.content);
-      this.total.set(page.totalElements);
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.copyService.list('SUBMITTED', this.pageIndex(), this.pageSize).subscribe({
+      next: (page) =&gt; {
+        this.copies.set(page.content);
+        this.total.set(page.totalElements);
+        this.loaded.set(true);
+        this.loading.set(false);
+      },
+      error: () =&gt; {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
-}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-list/review-list.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;h1&gt;待審核&lt;/h1&gt;
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-list/review-list.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;header class="cc-page-header"&gt;
+  &lt;div&gt;
+    &lt;h1&gt;待審核&lt;/h1&gt;
+    &lt;p class="cc-tip subtitle"&gt;採購人員送審的文案，點品名開啟審核頁。&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;!-- 沒有資料時空狀態已經說明，不再顯示「共 0 筆」 --&gt;
+  @if (loaded() &amp;&amp; !loadFailed() &amp;&amp; total() &gt; 0) {
+    &lt;span class="count" role="status"&gt;共 {{ total() }} 筆&lt;/span&gt;
+  }
+&lt;/header&gt;
 
-@if (copies().length === 0) {
-  &lt;p&gt;目前沒有待審核的文案。&lt;/p&gt;
+@if (loadFailed()) {
+  &lt;!-- 錯誤狀態 --&gt;
+  &lt;div class="cc-state cc-state--error" role="alert"&gt;
+    &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;cloud_off&lt;/mat-icon&gt;
+    &lt;p class="cc-state-title"&gt;無法載入待審清單&lt;/p&gt;
+    &lt;p class="cc-tip"&gt;可能是網路不穩或伺服器暫時沒有回應，請稍後再試。&lt;/p&gt;
+    &lt;div class="cc-actions"&gt;
+      &lt;button mat-flat-button type="button" (click)="load()"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;refresh&lt;/mat-icon&gt;
+        重新載入
+      &lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+} @else if (!loaded()) {
+  &lt;!-- 第一次載入：骨架 --&gt;
+  &lt;div class="skeleton" role="status" aria-label="待審清單載入中"&gt;
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      &lt;div class="cc-bone bone-row"&gt;&lt;/div&gt;
+    }
+  &lt;/div&gt;
+} @else if (copies().length === 0) {
+  &lt;!-- 空狀態 --&gt;
+  &lt;div class="cc-state cc-card"&gt;
+    &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;task_alt&lt;/mat-icon&gt;
+    &lt;p class="cc-state-title"&gt;目前沒有待審核的文案&lt;/p&gt;
+    &lt;p class="cc-tip"&gt;採購人員送審後，文案會出現在這裡。&lt;/p&gt;
+  &lt;/div&gt;
 } @else {
-  &lt;div class="cc-table-wrap"&gt;
+  &lt;div class="cc-table-wrap list"&gt;
+    &lt;!-- 換頁時的進度條；保留高度避免版面跳動 --&gt;
+    &lt;div class="busy-slot"&gt;
+      @if (loading()) {
+        &lt;mat-progress-bar mode="indeterminate" aria-label="載入中" /&gt;
+      }
+    &lt;/div&gt;
     &lt;table mat-table [dataSource]="copies()"&gt;
+      &lt;caption class="cc-visually-hidden"&gt;待審核的文案，點品名開啟審核頁&lt;/caption&gt;
       &lt;ng-container matColumnDef="productName"&gt;
         &lt;th mat-header-cell *matHeaderCellDef&gt;品名&lt;/th&gt;
-        &lt;td mat-cell *matCellDef="let c"&gt;{{ c.productName }}&lt;/td&gt;
+        &lt;td mat-cell *matCellDef="let c"&gt;
+          &lt;!-- 用連結讓鍵盤可以 Tab 到並開啟；整列仍可用滑鼠點 --&gt;
+          &lt;a class="title-link" [routerLink]="['/review', c.id]" (click)="$event.stopPropagation()"&gt;
+            {{ c.productName }}
+          &lt;/a&gt;
+        &lt;/td&gt;
       &lt;/ng-container&gt;
       &lt;ng-container matColumnDef="createdByName"&gt;
         &lt;th mat-header-cell *matHeaderCellDef&gt;送審人&lt;/th&gt;
@@ -729,20 +957,181 @@ export class ReviewListComponent implements OnInit {
       &lt;/ng-container&gt;
       &lt;ng-container matColumnDef="updatedAt"&gt;
         &lt;th mat-header-cell *matHeaderCellDef&gt;送審時間&lt;/th&gt;
-        &lt;td mat-cell *matCellDef="let c"&gt;{{ c.updatedAt | date: 'yyyy/MM/dd HH:mm' }}&lt;/td&gt;
+        &lt;td mat-cell *matCellDef="let c" class="num"&gt;{{ c.updatedAt | date: 'yyyy/MM/dd HH:mm' }}&lt;/td&gt;
       &lt;/ng-container&gt;
       &lt;ng-container matColumnDef="medium"&gt;
         &lt;th mat-header-cell *matHeaderCellDef&gt;中風險數&lt;/th&gt;
-        &lt;td mat-cell *matCellDef="let c" class="num"&gt;{{ c.summary.medium }}&lt;/td&gt;
+        &lt;td mat-cell *matCellDef="let c" class="risk"&gt;
+          @if (c.summary.medium &gt; 0) {
+            &lt;cc-risk-badge level="MEDIUM" [count]="c.summary.medium" /&gt;
+          } @else {
+            &lt;!-- 沒有中風險不代表完全通過（可能還有提示），所以不用「通過」徽章 --&gt;
+            &lt;!-- 手機版沒有表頭，前面補上「中風險」讓意思完整 --&gt;
+            &lt;span class="none"&gt;&lt;span class="mobile-label"&gt;中風險 &lt;/span&gt;無&lt;/span&gt;
+          }
+        &lt;/td&gt;
       &lt;/ng-container&gt;
       &lt;tr mat-header-row *matHeaderRowDef="displayedColumns"&gt;&lt;/tr&gt;
       &lt;tr mat-row *matRowDef="let row; columns: displayedColumns" class="row" (click)="open(row)"&gt;&lt;/tr&gt;
     &lt;/table&gt;
+    &lt;mat-paginator
+      [length]="total()"
+      [pageSize]="pageSize"
+      [pageIndex]="pageIndex()"
+      [hidePageSize]="true"
+      [disabled]="loading()"
+      aria-label="待審清單分頁"
+      (page)="onPage($event)"
+    /&gt;
   &lt;/div&gt;
-  &lt;mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="pageIndex()" (page)="onPage($event)" /&gt;
-}</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="list"> 我完成這個步驟了</label></section><section class="step" id="page"><div class="step-head"><span class="step-no">步驟 4</span><h2>審核頁</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-list/review-list.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.subtitle {
+  margin: var(--cc-space-xs) 0 0;
+}
+
+.count {
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格卡片：當作容器，窄的時候改成堆疊排列 */
+.list {
+  container-type: inline-size;
+}
+
+.busy-slot {
+  height: 4px;
+}
+
+table {
+  min-width: 100%;
+}
+
+.row {
+  cursor: pointer;
+  transition: background-color var(--cc-motion-short) var(--cc-motion-easing);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--mat-sys-surface-container-low);
+}
+
+.title-link {
+  display: inline-block;
+  padding: var(--cc-space-sm) 0;
+  color: var(--mat-sys-on-surface);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--mat-sys-corner-extra-small);
+}
+
+.row:hover .title-link,
+.title-link:focus-visible {
+  color: var(--mat-sys-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.risk {
+  padding-top: var(--cc-space-sm);
+  padding-bottom: var(--cc-space-sm);
+}
+
+.none {
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.mobile-label {
+  display: none;
+}
+
+/* 載入骨架 */
+.skeleton {
+  display: grid;
+  gap: var(--cc-space-sm);
+}
+
+.bone-row {
+  height: 56px;
+}
+
+/*
+ * 手機寬度（卡片 ≤ 520px）：表格改成一列一張小卡，不必左右捲動。
+ * 第一行品名＋中風險徽章，第二行送審人＋送審時間（徽章不和時間搶寬度）。
+ * 表頭藏起來；&lt;caption&gt; 仍留給螢幕閱讀器。
+ */
+@container (max-width: 520px) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  .mat-mdc-header-row {
+    display: none;
+  }
+
+  .mobile-label {
+    display: inline;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name risk'
+      'who  time time';
+    align-items: center;
+    column-gap: var(--cc-space-sm);
+    height: auto;
+    padding: var(--cc-space-sm) var(--cc-space-md);
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .row:last-child {
+    border-bottom: none;
+  }
+
+  .row td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .row .mat-column-productName {
+    grid-area: name;
+    min-width: 0;
+  }
+
+  .row .mat-column-medium {
+    grid-area: risk;
+    justify-self: end;
+  }
+
+  .row .mat-column-createdByName {
+    grid-area: who;
+  }
+
+  .row .mat-column-updatedAt {
+    grid-area: time;
+  }
+
+  .row .mat-column-createdByName,
+  .row .mat-column-updatedAt {
+    padding-bottom: var(--cc-space-xs);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>載入中、錯誤、空狀態和「我的文案」一致；沒有待審文案時顯示「目前沒有待審核的文案」的空狀態，而不是一張空表格。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="list"> 我完成這個步驟了</label></section><section class="step" id="page"><div class="step-head"><span class="step-no">步驟 4</span><h2>審核頁</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 
 import { CopyService } from '../../../core/api/copy.service';
@@ -751,6 +1140,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { DisclaimerComponent } from '../../../shared/disclaimer/disclaimer.component';
 import { HighlightedTextComponent } from '../../../shared/highlighted-text/highlighted-text.component';
+import { RiskBadgeComponent } from '../../../shared/risk-badge/risk-badge.component';
 import { StatusBadgeComponent } from '../../../shared/status-badge/status-badge.component';
 import { FindingListComponent } from '../../copies/finding-list/finding-list.component';
 
@@ -760,9 +1150,12 @@ import { FindingListComponent } from '../../copies/finding-list/finding-list.com
   imports: [
     RouterLink,
     MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
     HighlightedTextComponent,
     FindingListComponent,
     StatusBadgeComponent,
+    RiskBadgeComponent,
     DisclaimerComponent,
   ],
   templateUrl: './review-page.component.html',
@@ -778,10 +1171,25 @@ export class ReviewPageComponent implements OnInit {
   readonly copy = signal&lt;CopyDetail | null&gt;(null);
   readonly activeFindingId = signal&lt;number | null&gt;(null);
   readonly busy = signal(false);
+  /** API 錯誤：顯示錯誤畫面與「重新載入」 */
+  readonly loadFailed = signal(false);
+  /** 載入失敗的原因是 404（文案不存在）：錯誤畫面改說「找不到」，不提供重新載入 */
+  readonly notFound = signal(false);
   readonly findings = computed(() =&gt; this.copy()?.check?.findings ?? []);
 
   ngOnInit(): void {
-    this.copyService.get(Number(this.id())).subscribe((copy) =&gt; this.copy.set(copy));
+    this.load();
+  }
+
+  load(): void {
+    this.loadFailed.set(false);
+    this.copyService.get(Number(this.id())).subscribe({
+      next: (copy) =&gt; this.copy.set(copy),
+      error: (error: HttpErrorResponse) =&gt; {
+        this.notFound.set(error.status === 404);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   selectFinding(findingId: number): void {
@@ -830,89 +1238,290 @@ export class ReviewPageComponent implements OnInit {
       error: () =&gt; this.busy.set(false),
     });
   }
-}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">@if (copy(); as c) {
-  &lt;div class="cc-page-header"&gt;
-    &lt;h1&gt;審核：{{ c.productName }}&lt;/h1&gt;
-    &lt;div class="cc-actions"&gt;
-      &lt;a mat-button [routerLink]="['/copies', c.id, 'versions']"&gt;版本紀錄&lt;/a&gt;
-      &lt;a mat-button routerLink="/review"&gt;回待審清單&lt;/a&gt;
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.html</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-xml">&lt;!-- 送出核准／退回期間：頂端進度條＋按鈕停用，防止重複送出 --&gt;
+&lt;div class="busy-slot"&gt;
+  @if (busy()) {
+    &lt;mat-progress-bar mode="indeterminate" aria-label="處理中" /&gt;
+  }
+&lt;/div&gt;
+&lt;p class="cc-visually-hidden" role="status" aria-live="polite"&gt;{{ busy() ? '處理中，請稍候…' : '' }}&lt;/p&gt;
+
+@if (copy(); as c) {
+  &lt;header class="page-head"&gt;
+    &lt;div class="cc-page-header"&gt;
+      &lt;h1&gt;審核：{{ c.productName }}&lt;/h1&gt;
+      &lt;div class="cc-actions"&gt;
+        &lt;a mat-stroked-button [routerLink]="['/copies', c.id, 'versions']"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;history&lt;/mat-icon&gt;
+          版本紀錄
+        &lt;/a&gt;
+        &lt;a mat-button routerLink="/review"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;arrow_back&lt;/mat-icon&gt;
+          回待審清單
+        &lt;/a&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="meta"&gt;
+      &lt;cc-status-badge [status]="c.status" /&gt;
+      &lt;span&gt;第 {{ c.currentVersion.versionNo }} 版&lt;/span&gt;
+      &lt;!-- 分隔點和來源包在一起，換行時不會只剩一個點掛在行尾 --&gt;
+      &lt;span class="nowrap"&gt;&lt;span aria-hidden="true"&gt;·&amp;nbsp;&lt;/span&gt;{{ c.source === 'GENERATED' ? 'AI 生成' : '匯入' }}&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;!-- 原文與檢核結果並排：容器夠寬時左右兩欄，窄時上下排列 --&gt;
+  &lt;div class="layout"&gt;
+    &lt;div class="columns"&gt;
+      &lt;section class="panel" aria-labelledby="original-title"&gt;
+        &lt;div class="panel-head"&gt;
+          &lt;h2 id="original-title"&gt;原文&lt;/h2&gt;
+          @if (c.check; as check) {
+            &lt;div class="summary" role="group" aria-label="檢核摘要"&gt;
+              @if (check.summary.high + check.summary.medium + check.summary.hint === 0) {
+                &lt;cc-risk-badge level="PASS" /&gt;
+              } @else {
+                &lt;cc-risk-badge level="HIGH" [count]="check.summary.high" /&gt;
+                &lt;cc-risk-badge level="MEDIUM" [count]="check.summary.medium" /&gt;
+                &lt;cc-risk-badge level="HINT" [count]="check.summary.hint" /&gt;
+              }
+            &lt;/div&gt;
+          }
+        &lt;/div&gt;
+        &lt;div class="text-box"&gt;
+          &lt;cc-highlighted-text
+            [text]="c.currentVersion.fullText"
+            [findings]="findings()"
+            [activeFindingId]="activeFindingId()"
+            (findingClick)="selectFinding($event)" /&gt;
+        &lt;/div&gt;
+        @if (findings().length &gt; 0) {
+          &lt;p class="cc-tip legend"&gt;
+            &lt;mat-icon aria-hidden="true"&gt;touch_app&lt;/mat-icon&gt;
+            &lt;span&gt;標色字句可以點選或用 Tab 鍵移動，會在檢核結果中定位說明。&lt;/span&gt;
+          &lt;/p&gt;
+        }
+      &lt;/section&gt;
+
+      &lt;section class="panel results" aria-labelledby="results-title"&gt;
+        &lt;div class="panel-head"&gt;
+          &lt;h2 id="results-title"&gt;檢核結果&lt;/h2&gt;
+        &lt;/div&gt;
+        @if (c.check) {
+          &lt;cc-finding-list
+            [findings]="findings()"
+            [activeFindingId]="activeFindingId()"
+            [readonly]="true"
+            (selectFinding)="selectFinding($event)" /&gt;
+        } @else {
+          &lt;div class="cc-state"&gt;
+            &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;pending_actions&lt;/mat-icon&gt;
+            &lt;p class="cc-state-title"&gt;這個版本沒有檢核紀錄&lt;/p&gt;
+            &lt;p class="cc-tip"&gt;請直接閱讀原文判斷，或退回請採購人員重新檢核。&lt;/p&gt;
+          &lt;/div&gt;
+        }
+      &lt;/section&gt;
     &lt;/div&gt;
   &lt;/div&gt;
 
-  &lt;div class="status-bar"&gt;
-    &lt;cc-status-badge [status]="c.status" /&gt;
-    &lt;span&gt;第 {{ c.currentVersion.versionNo }} 版&lt;/span&gt;
-    @if (c.check; as check) {
-      &lt;span&gt;高 {{ check.summary.high }}／中 {{ check.summary.medium }}／提示 {{ check.summary.hint }}&lt;/span&gt;
+  &lt;div class="action-bar"&gt;
+    @if (c.status === 'SUBMITTED') {
+      &lt;button mat-flat-button type="button" (click)="approve()" [disabled]="busy()"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;check&lt;/mat-icon&gt;
+        核准
+      &lt;/button&gt;
+      &lt;button mat-stroked-button type="button" (click)="reject()" [disabled]="busy()"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;undo&lt;/mat-icon&gt;
+        退回
+      &lt;/button&gt;
+      &lt;p class="cc-tip"&gt;核准後採購人員就能匯出定稿；退回需要填寫理由。&lt;/p&gt;
+    } @else {
+      &lt;p class="not-reviewable"&gt;
+        &lt;mat-icon aria-hidden="true"&gt;info&lt;/mat-icon&gt;
+        &lt;span&gt;這份文案目前不是「審核中」，不能審核。&lt;/span&gt;
+      &lt;/p&gt;
     }
   &lt;/div&gt;
 
-  &lt;div class="columns"&gt;
-    &lt;section class="text-box"&gt;
-      &lt;cc-highlighted-text
-        [text]="c.currentVersion.fullText"
-        [findings]="findings()"
-        [activeFindingId]="activeFindingId()"
-        (findingClick)="selectFinding($event)" /&gt;
-    &lt;/section&gt;
-    &lt;section&gt;
-      &lt;h2&gt;檢核結果&lt;/h2&gt;
-      &lt;cc-finding-list
-        [findings]="findings()"
-        [activeFindingId]="activeFindingId()"
-        [readonly]="true"
-        (selectFinding)="selectFinding($event)" /&gt;
-    &lt;/section&gt;
-  &lt;/div&gt;
-
-  @if (c.status === 'SUBMITTED') {
-    &lt;div class="action-bar cc-actions"&gt;
-      &lt;button mat-flat-button type="button" (click)="approve()" [disabled]="busy()"&gt;核准&lt;/button&gt;
-      &lt;button mat-stroked-button type="button" (click)="reject()" [disabled]="busy()"&gt;退回&lt;/button&gt;
-    &lt;/div&gt;
-  } @else {
-    &lt;p&gt;這份文案目前不是「審核中」，不能審核。&lt;/p&gt;
-  }
-
   &lt;cc-disclaimer /&gt;
-}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">.columns {
+} @else if (loadFailed()) {
+  &lt;!-- 錯誤狀態：文案不存在（404）或其他 API 失敗 --&gt;
+  &lt;div class="cc-state cc-state--error" role="alert"&gt;
+    @if (notFound()) {
+      &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;search_off&lt;/mat-icon&gt;
+      &lt;h1 class="cc-state-title"&gt;找不到這份文案&lt;/h1&gt;
+      &lt;p class="cc-tip"&gt;這份文案可能已被刪除，或網址有誤。&lt;/p&gt;
+      &lt;div class="cc-actions"&gt;
+        &lt;a mat-flat-button routerLink="/review"&gt;回待審清單&lt;/a&gt;
+      &lt;/div&gt;
+    } @else {
+      &lt;mat-icon class="cc-state-icon" aria-hidden="true"&gt;cloud_off&lt;/mat-icon&gt;
+      &lt;h1 class="cc-state-title"&gt;無法載入這份文案&lt;/h1&gt;
+      &lt;p class="cc-tip"&gt;可能是網路不穩或伺服器暫時沒有回應，請稍後再試。&lt;/p&gt;
+      &lt;div class="cc-actions"&gt;
+        &lt;button mat-flat-button type="button" (click)="load()"&gt;
+          &lt;mat-icon aria-hidden="true"&gt;refresh&lt;/mat-icon&gt;
+          重新載入
+        &lt;/button&gt;
+        &lt;a mat-button routerLink="/review"&gt;回待審清單&lt;/a&gt;
+      &lt;/div&gt;
+    }
+  &lt;/div&gt;
+} @else {
+  &lt;!-- 載入中：骨架畫面，保留版面位置 --&gt;
+  &lt;div class="skeleton" role="status" aria-label="文案載入中"&gt;
+    &lt;div class="cc-bone bone-title"&gt;&lt;/div&gt;
+    &lt;div class="cc-bone bone-line"&gt;&lt;/div&gt;
+    &lt;div class="skeleton-columns"&gt;
+      &lt;div class="cc-bone bone-block"&gt;&lt;/div&gt;
+      &lt;div class="cc-bone bone-block"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+}</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.scss</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-scss">/* 頂端進度條：固定佔 4px 高度，出現時版面不跳動 */
+.busy-slot {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 4px;
+  margin-bottom: var(--cc-space-sm);
+}
+
+.page-head {
+  margin-bottom: var(--cc-space-lg);
+
+  .cc-page-header {
+    margin-bottom: var(--cc-space-sm);
+  }
+}
+
+.meta {
+  display: flex;
+  gap: var(--cc-space-sm) var(--cc-space-md);
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* 左右兩欄：容器寬度 ≥ 760px 時並排（桌機），否則上下排列（手機、平板直向） */
+.layout {
+  container-type: inline-size;
+}
+
+.columns {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cc-space-lg);
   align-items: start;
 }
 
-@media (max-width: 900px) {
+@container (min-width: 760px) {
   .columns {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  /* 右欄跟著捲動，長文案時結果清單一直在視線內 */
+  .results {
+    position: sticky;
+    top: var(--cc-space-md);
+    max-height: calc(100vh - var(--cc-header-height) - var(--cc-space-xl));
+    overflow-y: auto;
   }
 }
 
-.status-bar {
+/* 兩欄都是白色卡片＋柔和陰影 */
+.panel {
+  background: var(--mat-sys-surface-container-lowest);
+  border-radius: var(--mat-sys-corner-extra-large);
+  box-shadow: var(--cc-shadow-md);
+  padding: var(--cc-space-lg);
+}
+
+.panel-head {
   display: flex;
-  gap: 12px;
-  align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 12px;
-  color: #5f6368;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-space-sm);
+  margin-bottom: var(--cc-space-md);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.summary {
+  display: flex;
+  gap: var(--cc-space-sm);
+  flex-wrap: wrap;
 }
 
 .text-box {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 12px 16px;
+  background: var(--mat-sys-surface-container-low);
+  border-radius: var(--mat-sys-corner-large);
+  padding: var(--cc-space-md) var(--cc-space-lg);
+  margin-bottom: var(--cc-space-sm);
 }
 
-h2 {
-  margin-top: 0;
-  font-size: 18px;
+.legend,
+.not-reviewable {
+  display: flex;
+  gap: var(--cc-space-sm);
+  align-items: flex-start;
+
+  mat-icon {
+    flex: none;
+  }
 }
 
+/* 下方操作列 */
 .action-bar {
-  margin-top: 24px;
-  padding-top: 12px;
-  border-top: 1px solid #ddd;
-}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>重用第 10 章的標色元件與第 13 章的檢核結果清單（readonly）。</li><li>退回用第 10 章的確認對話框，<code>requireReason: true</code>；按取消時對話框回傳 undefined，不送出。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="page"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-sm) var(--cc-space-md);
+  align-items: center;
+  margin-top: var(--cc-space-lg);
+  padding: var(--cc-space-md) var(--cc-space-lg);
+  border-radius: var(--mat-sys-corner-extra-large);
+  background: var(--mat-sys-surface-container-lowest);
+  box-shadow: var(--cc-shadow-md);
+
+  p {
+    margin: 0;
+  }
+}
+
+.not-reviewable {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* 載入骨架的排列（骨架本身 .cc-bone 在 styles.scss） */
+.skeleton {
+  display: grid;
+  gap: var(--cc-space-md);
+}
+
+.skeleton-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--cc-space-lg);
+}
+
+.bone-title {
+  height: 36px;
+  width: min(360px, 70%);
+}
+
+.bone-line {
+  height: 20px;
+  width: min(240px, 50%);
+}
+
+.bone-block {
+  height: 320px;
+}</code></pre></figure><div class="box note"><span class="label">重點</span><ul class="plain"><li>重用第 10 章的標色元件與第 13 章的檢核結果清單（readonly）；版面（兩欄卡片、骨架、錯誤畫面）和文案編輯器一致，主管不用重新學。</li><li>不是「審核中」的文案，操作列改成說明文字，不顯示核准／退回按鈕。</li><li>退回用第 10 章的確認對話框，<code>requireReason: true</code>；按取消時對話框回傳 undefined，不送出。</li></ul></div><label class="done-toggle"><input type="checkbox" data-step="page"> 我完成這個步驟了</label></section><section class="step" id="routes"><div class="step-head"><span class="step-no">步驟 5</span><h2>路由</h2></div><figure class="code"><figcaption><span><span class="path">src/app/app.routes.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { Routes } from '@angular/router';
 
 import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/auth.guards';
 import { LayoutComponent } from './core/layout/layout.component';
@@ -1021,11 +1630,12 @@ export const routes: Routes = [
       },
     ],
   },
-];</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 6</span><h2>測試</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ComponentFixture, TestBed } from '@angular/core/testing';
+];</code></pre></figure><label class="done-toggle"><input type="checkbox" data-step="routes"> 我完成這個步驟了</label></section><section class="step" id="test"><div class="step-head"><span class="step-no">步驟 6</span><h2>測試</h2></div><figure class="code"><figcaption><span><span class="path">src/app/features/review/review-page/review-page.component.spec.ts</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { CopyService } from '../../../core/api/copy.service';
 import { CopyDetail } from '../../../core/api/models';
@@ -1088,6 +1698,31 @@ describe('ReviewPageComponent', () =&gt; {
     dialogReturns(true);
     fixture.componentInstance.approve();
     expect(copySpy.review).toHaveBeenCalledWith(7, { action: 'APPROVE', comment: null });
+  });
+
+  it('載入失敗時顯示錯誤畫面，按重新載入後再呼叫一次 API', () =&gt; {
+    // 模擬第一次載入就失敗：畫面上還沒有文案
+    fixture.componentInstance.copy.set(null);
+    copySpy.get.and.returnValue(throwError(() =&gt; new Error('network')));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('無法載入這份文案');
+
+    copySpy.get.and.returnValue(of(submitted));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(copySpy.get).toHaveBeenCalledTimes(3);
+  });
+
+  it('文案不存在（404）時顯示「找不到這份文案」，不提供重新載入', () =&gt; {
+    fixture.componentInstance.copy.set(null);
+    copySpy.get.and.returnValue(throwError(() =&gt; new HttpErrorResponse({ status: 404 })));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    const alert: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(alert.textContent).toContain('找不到這份文案');
+    expect(alert.textContent).not.toContain('重新載入');
   });
 });</code></pre></figure><figure class="code"><figcaption><span><span class="path">src/app/features/copies/copy-editor/copy-editor.component.spec.ts（修改）</span></span><button class="copy" type="button">複製</button></figcaption><pre><code class="language-typescript">import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';

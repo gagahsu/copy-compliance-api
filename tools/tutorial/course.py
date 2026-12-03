@@ -35,6 +35,10 @@ PHASES = [
         dict(no=18, side="front", title="後台頁面", desc="品類、規則、模板維護頁與 CSV 上傳", file="ch18-frontend-admin.html", key="cc-tut-ch18"),
         dict(no=19, side="shared", title="驗收測試集與 Demo", desc="30 篇測試集、抓取率與誤報率、Demo 流程", file="ch19-acceptance.html", key="cc-tut-ch19"),
     ]),
+    ("延伸功能", "圖文 prompt 與商品圖檢核", [
+        dict(no=20, side="shared", title="延伸：圖文 prompt", desc="品類圖片風格規範、LLM 畫面描述＋原封不動的核准文字", file="ch20-image-prompt.html", key="cc-tut-ch20"),
+        dict(no=21, side="shared", title="延伸：商品圖檢核", desc="vision LLM 讀圖上文字、品類圖片檢核規範、圖片有 HIGH 不能送審", file="ch21-image-check.html", key="cc-tut-ch21"),
+    ]),
 ]
 
 CHAPTERS = [c for _, _, chs in PHASES for c in chs]
